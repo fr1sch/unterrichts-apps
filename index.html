@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unsere Klassen-Apps</title>
+<style>
+  :root {
+    --hintergrund: #f7f7f2;
+    --kachel: #ffffff;
+    --text: #1f2a33;
+    --rand: #c9d3da;
+    --akzent: #2a6f97;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--hintergrund);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+    font-size: 28px;
+    line-height: 1.3;
+    -webkit-tap-highlight-color: transparent;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 24px 32px;
+  }
+  h1 { margin: 0; font-size: 48px; }
+  .wort {
+    cursor: pointer;
+    border-radius: 8px;
+    padding: 0 4px;
+  }
+  .wort:focus-visible, .wort.spricht { outline: 3px solid var(--akzent); }
+  .knopfleiste { display: flex; gap: 16px; }
+  .knopf {
+    min-width: 80px; min-height: 80px;
+    font-size: 40px;
+    border: 2px solid var(--rand);
+    border-radius: 16px;
+    background: var(--kachel);
+    color: var(--text);
+    cursor: pointer;
+  }
+  .knopf:focus-visible { outline: 4px solid var(--akzent); outline-offset: 2px; }
+  main { padding: 0 32px 32px; }
+  .kacheln {
+    list-style: none;
+    margin: 0; padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 32px;
+  }
+  .kachel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 240px;
+    padding: 24px;
+    background: var(--kachel);
+    border: 3px solid var(--rand);
+    border-radius: 24px;
+    color: var(--text);
+    text-decoration: none;
+    font-size: 32px;
+    font-weight: 600;
+    text-align: center;
+  }
+  .kachel:focus-visible { outline: 5px solid var(--akzent); outline-offset: 3px; }
+  .kachel:active { background: #eef4f8; }
+  .kachel .symbol { font-size: 110px; line-height: 1; }
+  .kachel img.symbol { width: 120px; height: 120px; object-fit: contain; }
+  .leer {
+    padding: 48px;
+    background: var(--kachel);
+    border: 3px dashed var(--rand);
+    border-radius: 24px;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="titel">Unsere Klassen-Apps</h1>
+  <div class="knopfleiste">
+    <button class="knopf" id="ton" type="button" aria-pressed="true" title="Vorlesen an/aus">🔊</button>
+    <button class="knopf" id="vollbild" type="button" title="Vollbild">⛶</button>
+  </div>
+</header>
+
+<main>
+  <ul class="kacheln" id="kacheln"></ul>
+  <p class="leer" id="leer" hidden>Hier kommen bald unsere Apps hin.</p>
+</main>
+
+<script>
+  // ===== Liste aller Apps =====
+  // Für jede neue App hier einen Eintrag ergänzen:
+  //   { name: "Name der App", ordner: "app-name", symbol: "🍎" }
+  // "symbol" kann ein Emoji sein oder ein Bildpfad, z. B. "symbole/essen.svg".
+  var APPS = [
+  ];
+
+  // ===== Einstellungen (nur Vorlesen an/aus) =====
+  var SPEICHER_SCHLUESSEL = "klassenapps.vorlesen";
+  var vorlesen = true;
+  try {
+    vorlesen = localStorage.getItem(SPEICHER_SCHLUESSEL) !== "aus";
+  } catch (e) { /* Speichern nicht möglich – dann einfach Standard */ }
+
+  var tonKnopf = document.getElementById("ton");
+  function zeigeTon() {
+    tonKnopf.textContent = vorlesen ? "🔊" : "🔇";
+    tonKnopf.setAttribute("aria-pressed", vorlesen ? "true" : "false");
+    tonKnopf.setAttribute("aria-label", vorlesen ? "Vorlesen ausschalten" : "Vorlesen einschalten");
+  }
+  tonKnopf.addEventListener("click", function () {
+    vorlesen = !vorlesen;
+    if (!vorlesen && "speechSynthesis" in window) speechSynthesis.cancel();
+    try { localStorage.setItem(SPEICHER_SCHLUESSEL, vorlesen ? "an" : "aus"); } catch (e) {}
+    zeigeTon();
+  });
+  zeigeTon();
+
+  // ===== Sprachausgabe =====
+  function sprich(text, element) {
+    if (!vorlesen || !("speechSynthesis" in window)) return;
+    speechSynthesis.cancel();
+    var a = new SpeechSynthesisUtterance(text);
+    a.lang = "de-DE";
+    a.rate = 0.9;
+    var stimme = speechSynthesis.getVoices().filter(function (v) {
+      return v.lang && v.lang.toLowerCase().indexOf("de") === 0;
+    })[0];
+    if (stimme) a.voice = stimme;
+    if (element) {
+      element.classList.add("spricht");
+      a.onend = a.onerror = function () { element.classList.remove("spricht"); };
+    }
+    speechSynthesis.speak(a);
+  }
+
+  // Jedes Wort zum Vorlesen antippbar machen
+  function woerterAntippbar(element) {
+    var woerter = element.textContent.trim().split(/\s+/);
+    element.textContent = "";
+    woerter.forEach(function (w, i) {
+      var s = document.createElement("span");
+      s.className = "wort";
+      s.textContent = w;
+      s.tabIndex = 0;
+      s.setAttribute("role", "button");
+      s.addEventListener("click", function () { sprich(w, s); });
+      s.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); sprich(w, s); }
+      });
+      element.appendChild(s);
+      if (i < woerter.length - 1) element.appendChild(document.createTextNode(" "));
+    });
+  }
+  woerterAntippbar(document.getElementById("titel"));
+
+  // ===== Kacheln bauen =====
+  var liste = document.getElementById("kacheln");
+  if (APPS.length === 0) {
+    var leer = document.getElementById("leer");
+    leer.hidden = false;
+    woerterAntippbar(leer);
+  }
+  APPS.forEach(function (app) {
+    var li = document.createElement("li");
+    var a = document.createElement("a");
+    a.className = "kachel";
+    a.href = "apps/" + app.ordner + "/index.html";
+
+    var symbol;
+    if (/\.(svg|png|jpe?g)$/i.test(app.symbol || "")) {
+      symbol = document.createElement("img");
+      symbol.src = app.symbol;
+      symbol.alt = "";
+    } else {
+      symbol = document.createElement("span");
+      symbol.textContent = app.symbol || "⭐";
+      symbol.setAttribute("aria-hidden", "true");
+    }
+    symbol.className = "symbol";
+
+    var name = document.createElement("span");
+    name.textContent = app.name;
+
+    a.appendChild(symbol);
+    a.appendChild(name);
+    li.appendChild(a);
+    liste.appendChild(li);
+  });
+
+  // ===== Vollbild =====
+  var vollKnopf = document.getElementById("vollbild");
+  var el = document.documentElement;
+  var kannVollbild = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (!kannVollbild) {
+    vollKnopf.hidden = true;
+  } else {
+    vollKnopf.setAttribute("aria-label", "Vollbild");
+    vollKnopf.addEventListener("click", function () {
+      var aktiv = document.fullscreenElement || document.webkitFullscreenElement;
+      try {
+        if (aktiv) {
+          (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+        } else {
+          kannVollbild.call(el);
+        }
+      } catch (e) {}
+    });
+  }
+</script>
+</body>
+</html>
