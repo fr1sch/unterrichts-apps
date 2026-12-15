@@ -2,12 +2,13 @@
 // Sie speichert die Dateien der Apps nur im Browser dieses Geräts.
 // Keine Daten werden irgendwohin geschickt.
 // Bei neuen Apps: Datei unten in DATEIEN ergänzen und VERSION erhöhen.
-var VERSION = "unterrichts-apps-v2";
+var VERSION = "unterrichts-apps-v3";
 var DATEIEN = [
   "./",
   "index.html",
   "apps/wort-gluecksrad/index.html",
   "apps/wortkisten/index.html",
+  "apps/wort-bingo/index.html",
   "symbole/liste.json",
   "symbole/broetchen_a.svg",
   "symbole/bausteine/uhr.svg"
