@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img">
+  <title>Haus</title>
+  <g stroke="#2B2F36" stroke-width="4" stroke-linejoin="round">
+    <rect x="20" y="46" width="60" height="44" rx="2" fill="#FFFFFF"/>
+    <path d="M12 50L50 14L88 50Z" fill="#D9853B"/>
+    <rect x="43" y="66" width="14" height="24" rx="2" fill="#D9853B"/>
+  </g>
+</svg>

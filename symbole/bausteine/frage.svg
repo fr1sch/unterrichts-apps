@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img">
+  <title>Frage</title>
+  <g stroke="#2B2F36" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="78" cy="22" r="14" fill="#FFFFFF" stroke-width="4"/>
+    <path d="M73 17Q73 12 78 12Q83 12 83 17Q83 20.5 78 22.5V25.5" fill="none" stroke-width="3"/>
+  </g>
+  <circle cx="78" cy="30.5" r="2.5" fill="#2B2F36"/>
+</svg>

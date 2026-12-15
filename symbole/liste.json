@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "hinweis": "Begriff -> Datei in /symbole/. Neue Symbole hier eintragen, dann finden alle Apps sie.",
+  "symbole": {
+    "broetchen": "broetchen_a.svg",
+    "uhr": "bausteine/uhr.svg"
+  }
+}

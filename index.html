@@ -76,6 +76,8 @@
   .kachel:active { background: #eef4f8; }
   .kachel .symbol { font-size: 110px; line-height: 1; }
   .kachel img.symbol { width: 120px; height: 120px; object-fit: contain; }
+  .gruppe-titel { margin: 8px 0 20px; font-size: 36px; }
+  .gruppe + .gruppe { margin-top: 40px; }
   .leer {
     padding: 48px;
     background: var(--kachel);
@@ -95,16 +97,18 @@
 </header>
 
 <main>
-  <ul class="kacheln" id="kacheln"></ul>
+  <div id="kacheln"></div>
   <p class="leer" id="leer" hidden>Hier kommen bald unsere Apps hin.</p>
 </main>
 
 <script>
   // ===== Liste aller Apps =====
   // Für jede neue App hier einen Eintrag ergänzen:
-  //   { name: "Name der App", ordner: "app-name", symbol: "🍎" }
+  //   { name: "Name der App", ordner: "app-name", symbol: "🍎", gruppe: "English" }
   // "symbol" kann ein Emoji sein oder ein Bildpfad, z. B. "symbole/essen.svg".
+  // "gruppe" ist freiwillig: Apps mit gleicher Gruppe stehen zusammen.
   var APPS = [
+    { name: "Wort-Glücksrad", ordner: "wort-gluecksrad", symbol: "🎡", gruppe: "English" }
   ];
 
   // ===== Einstellungen (nur Vorlesen an/aus) =====
@@ -166,38 +170,60 @@
   }
   woerterAntippbar(document.getElementById("titel"));
 
-  // ===== Kacheln bauen =====
-  var liste = document.getElementById("kacheln");
+  // ===== Kacheln bauen (nach Gruppen) =====
+  var bereich = document.getElementById("kacheln");
   if (APPS.length === 0) {
     var leer = document.getElementById("leer");
     leer.hidden = false;
     woerterAntippbar(leer);
   }
+  var gruppen = [];
   APPS.forEach(function (app) {
-    var li = document.createElement("li");
-    var a = document.createElement("a");
-    a.className = "kachel";
-    a.href = "apps/" + app.ordner + "/index.html";
-
-    var symbol;
-    if (/\.(svg|png|jpe?g)$/i.test(app.symbol || "")) {
-      symbol = document.createElement("img");
-      symbol.src = app.symbol;
-      symbol.alt = "";
-    } else {
-      symbol = document.createElement("span");
-      symbol.textContent = app.symbol || "⭐";
-      symbol.setAttribute("aria-hidden", "true");
+    var name = app.gruppe || "";
+    var g = gruppen.filter(function (x) { return x.name === name; })[0];
+    if (!g) { g = { name: name, apps: [] }; gruppen.push(g); }
+    g.apps.push(app);
+  });
+  gruppen.forEach(function (g) {
+    var sektion = document.createElement("section");
+    sektion.className = "gruppe";
+    if (g.name) {
+      var h = document.createElement("h2");
+      h.className = "gruppe-titel";
+      h.textContent = g.name;
+      sektion.appendChild(h);
+      woerterAntippbar(h);
     }
-    symbol.className = "symbol";
+    var liste = document.createElement("ul");
+    liste.className = "kacheln";
+    g.apps.forEach(function (app) {
+      var li = document.createElement("li");
+      var a = document.createElement("a");
+      a.className = "kachel";
+      a.href = "apps/" + app.ordner + "/index.html";
 
-    var name = document.createElement("span");
-    name.textContent = app.name;
+      var symbol;
+      if (/\.(svg|png|jpe?g)$/i.test(app.symbol || "")) {
+        symbol = document.createElement("img");
+        symbol.src = app.symbol;
+        symbol.alt = "";
+      } else {
+        symbol = document.createElement("span");
+        symbol.textContent = app.symbol || "⭐";
+        symbol.setAttribute("aria-hidden", "true");
+      }
+      symbol.className = "symbol";
 
-    a.appendChild(symbol);
-    a.appendChild(name);
-    li.appendChild(a);
-    liste.appendChild(li);
+      var name = document.createElement("span");
+      name.textContent = app.name;
+
+      a.appendChild(symbol);
+      a.appendChild(name);
+      li.appendChild(a);
+      liste.appendChild(li);
+    });
+    sektion.appendChild(liste);
+    bereich.appendChild(sektion);
   });
 
   // ===== Vollbild =====
@@ -219,6 +245,13 @@
       } catch (e) {}
     });
   }
+
+  // ===== Offline: kleine Hilfsdatei sw.js =====
+  try {
+    if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+      navigator.serviceWorker.register("sw.js").catch(function () {});
+    }
+  } catch (e) {}
 </script>
 </body>
 </html>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img">
+  <title>Uhr</title>
+  <g stroke="#2B2F36" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="50" cy="50" r="40" fill="#FFFFFF"/>
+    <path d="M50 16V22M84 50H78M50 84V78M16 50H22" fill="none"/>
+    <path d="M50 50V28M50 50L66 59" fill="none" stroke-width="6"/>
+    <circle cx="50" cy="50" r="3" fill="#2B2F36"/>
+  </g>
+</svg>
