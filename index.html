@@ -78,6 +78,26 @@
   .kachel img.symbol { width: 120px; height: 120px; object-fit: contain; }
   .gruppe-titel { margin: 8px 0 20px; font-size: 36px; }
   .gruppe + .gruppe { margin-top: 40px; }
+  /* Bereich "Für Lehrkräfte": klein, unten, getrennt von den Schüler-Apps */
+  .lehrkraft {
+    margin-top: 56px;
+    padding-top: 16px;
+    border-top: 2px solid var(--rand);
+  }
+  .lehrkraft h2 { margin: 0 0 12px; font-size: 24px; color: #3d4a55; font-weight: 600; }
+  .lehrkraft ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 16px; }
+  .lehrkraft a {
+    display: inline-flex; align-items: center; gap: 12px;
+    min-height: 80px; padding: 8px 20px;
+    background: var(--kachel);
+    border: 2px solid var(--rand);
+    border-radius: 16px;
+    color: var(--text);
+    text-decoration: none;
+    font-size: 24px;
+  }
+  .lehrkraft a:focus-visible { outline: 4px solid var(--akzent); outline-offset: 2px; }
+  .lehrkraft .symbol { font-size: 36px; line-height: 1; }
   .leer {
     padding: 48px;
     background: var(--kachel);
@@ -99,6 +119,10 @@
 <main>
   <div id="kacheln"></div>
   <p class="leer" id="leer" hidden>Hier kommen bald unsere Apps hin.</p>
+  <section class="lehrkraft" id="lehrkraft" hidden>
+    <h2>Für Lehrkräfte</h2>
+    <ul id="lehrkraftListe"></ul>
+  </section>
 </main>
 
 <script>
@@ -109,6 +133,12 @@
   // "gruppe" ist freiwillig: Apps mit gleicher Gruppe stehen zusammen.
   var APPS = [
     { name: "Wort-Glücksrad", ordner: "wort-gluecksrad", symbol: "🎡", gruppe: "English" }
+  ];
+
+  // Werkzeuge nur für Lehrkräfte: erscheinen klein unten unter "Für Lehrkräfte",
+  // nicht zwischen den Schüler-Apps.
+  var LEHRKRAFT = [
+    { name: "Wortkisten-Werkstatt", ordner: "wortkisten", symbol: "🧰" }
   ];
 
   // ===== Einstellungen (nur Vorlesen an/aus) =====
@@ -225,6 +255,25 @@
     sektion.appendChild(liste);
     bereich.appendChild(sektion);
   });
+
+  // ===== Bereich "Für Lehrkräfte" =====
+  if (LEHRKRAFT.length) {
+    var lkListe = document.getElementById("lehrkraftListe");
+    LEHRKRAFT.forEach(function (app) {
+      var li = document.createElement("li");
+      var a = document.createElement("a");
+      a.href = "apps/" + app.ordner + "/index.html";
+      var sy = document.createElement("span");
+      sy.className = "symbol";
+      sy.textContent = app.symbol || "🧰";
+      sy.setAttribute("aria-hidden", "true");
+      a.appendChild(sy);
+      a.appendChild(document.createTextNode(app.name));
+      li.appendChild(a);
+      lkListe.appendChild(li);
+    });
+    document.getElementById("lehrkraft").hidden = false;
+  }
 
   // ===== Vollbild =====
   var vollKnopf = document.getElementById("vollbild");
