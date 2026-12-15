@@ -48,7 +48,9 @@ Alles bleibt im Browser des Geräts. Nichts wird hochgeladen.
 
   Ein Wort kann außerdem haben: `id`, `begriff`, `plural`, `zaehlbar` (false
   bei water, milk …), `nurMehrzahl` (true bei trousers, socks …), `artikel`
-  („a“/„an“, sonst automatisch), `preis` (ganze Euro). Kisten mit
+  („a“/„an“, sonst automatisch), `preis` (ganze Euro), `deSprache`
+  (nur für die deutsche Sprachausgabe, z. B. „die Orange“, damit das Obst
+  nicht wie die Farbe klingt; angezeigt wird weiter `de`). Kisten mit
   `"art": "farbe"` (Wörter mit `farbe: "#D62828"`) oder `"art": "zahl"`
   (Wörter mit `zahl: 3`) werden als Farbfläche bzw. Ziffer mit Punkten gezeigt.
 - **IndexedDB `symbolsaetze`**, Speicher `saetze` (Schlüssel `id`) und
@@ -126,7 +128,7 @@ Der Begriff eines Worts ist sein deutsches Wort in Kleinbuchstaben
     { id: "fruit", name: "Fruit", nameDe: "Obst", symbol: "🍎", woerter: [
       w("apple", "Apfel", "🍎"), w("banana", "Banane", "🍌"), w("pear", "Birne", "🍐"),
       w("strawberry", "Erdbeere", "🍓"), w("grapes", "Weintrauben", "🍇", NM),
-      w("lemon", "Zitrone", "🍋"), w("cherries", "Kirschen", "🍒", NM), w("orange", "Orange", "🍊") ] },
+      w("lemon", "Zitrone", "🍋"), w("cherries", "Kirschen", "🍒", NM), w("orange", "Orange", "🍊", { deSprache: "die Orange" }) ] },
     { id: "food", name: "Food and drinks", nameDe: "Essen und Trinken", symbol: "🍕", woerter: [
       w("water", "Wasser", "💧", NZ), w("juice", "Saft", "🧃", NZ), w("milk", "Milch", "🥛", NZ),
       w("tea", "Tee", "🍵", NZ), w("pizza", "Pizza", "🍕", NZ), w("pasta", "Nudeln", "🍝", NZ),
@@ -179,6 +181,7 @@ Der Begriff eines Worts ist sein deutsches Wort in Kleinbuchstaben
     for (var k in x) o[k] = x[k];
     o.en = String(x.en || "").trim();
     o.de = String(x.de || "").trim();
+    o.deSprache = String(x.deSprache || "").trim();
     o.id = String(x.id || (kiste.id + "-" + slug(o.en)));
     o.emoji = x.emoji ? String(x.emoji) : "";
     o.begriff = String(x.begriff || slug(o.de || o.en));
@@ -479,7 +482,7 @@ Der Begriff eines Worts ist sein deutsches Wort in Kleinbuchstaben
   WK.sprichDe = function (t, el) { WK.sprichFolge([WK.de(t)], el); };
   WK.wortTeile = function (x) {
     var t = [WK.en(x.en)];
-    if (WK.e.deHilfe === "immer" && x.de) t.push(WK.de(x.de));
+    if (WK.e.deHilfe === "immer" && x.de) t.push(WK.de(x.deSprache || x.de));
     return t;
   };
   WK.sprichWort = function (x, el) { WK.sprichFolge(WK.wortTeile(x), el); };
@@ -647,7 +650,7 @@ Der Begriff eines Worts ist sein deutsches Wort in Kleinbuchstaben
       return reihe;
     }
 
-    var deText = x.de;
+    var deText = x.deSprache || x.de;
     if (art === "look") {
       WK.antippbar(titel, x.en, "en-GB");
       mitte.appendChild(bild(x));
@@ -666,7 +669,7 @@ Der Begriff eines Worts ist sein deutsches Wort in Kleinbuchstaben
       var gefragt = (o.gefragt) || ((Math.random() < 0.5 || !andere) ? x : andere);
       var richtigJa = gleich(gefragt, x);
       var frage = WK.frage(gefragt);
-      deText = gefragt.de;
+      deText = gefragt.deSprache || gefragt.de;
       box.setAttribute("data-frage", frage);
       WK.antippbar(titel, frage, "en-GB");
       var ja = knopf("", "wk-ja", "Yes");
@@ -691,7 +694,7 @@ Der Begriff eines Worts ist sein deutsches Wort in Kleinbuchstaben
       richtigerKnopf = richtigJa ? ja : nein;
       wahlKnoepfe = [ja, nein];
       var antwortTeile = [WK.en(WK.antwort(gefragt, x))];
-      if (e.deHilfe === "immer") antwortTeile.push(WK.de(x.de));
+      if (e.deHilfe === "immer") antwortTeile.push(WK.de(x.deSprache || x.de));
       [ja, nein].forEach(function (b) {
         b.addEventListener("click", function () {
           if (b === richtigerKnopf) geschafft(b, antwortTeile); else daneben(b);
@@ -714,7 +717,7 @@ Der Begriff eines Worts ist sein deutsches Wort in Kleinbuchstaben
       daumen.addEventListener("click", function () { geschafft(null); });
       sprechen = function () {
         var t = [WK.en(satz)];
-        if (e.deHilfe === "immer") t.push(WK.de(x.de));
+        if (e.deHilfe === "immer") t.push(WK.de(x.deSprache || x.de));
         WK.sprichFolge(t, hoeren);
       };
       start = sprechen;

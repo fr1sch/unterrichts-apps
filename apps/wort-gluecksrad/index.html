@@ -259,7 +259,7 @@
     { id: "fruit", name: "Fruit", nameDe: "Obst", symbol: "🍎", woerter: [
       w("apple", "Apfel", "🍎"), w("banana", "Banane", "🍌"), w("pear", "Birne", "🍐"),
       w("strawberry", "Erdbeere", "🍓"), w("grapes", "Weintrauben", "🍇", NM),
-      w("lemon", "Zitrone", "🍋"), w("cherries", "Kirschen", "🍒", NM), w("orange", "Orange", "🍊") ] },
+      w("lemon", "Zitrone", "🍋"), w("cherries", "Kirschen", "🍒", NM), w("orange", "Orange", "🍊", { deSprache: "die Orange" }) ] },
     { id: "food", name: "Food and drinks", nameDe: "Essen und Trinken", symbol: "🍕", woerter: [
       w("water", "Wasser", "💧", NZ), w("juice", "Saft", "🧃", NZ), w("milk", "Milch", "🥛", NZ),
       w("tea", "Tee", "🍵", NZ), w("pizza", "Pizza", "🍕", NZ), w("pasta", "Nudeln", "🍝", NZ),
@@ -312,6 +312,7 @@
     for (var k in x) o[k] = x[k];
     o.en = String(x.en || "").trim();
     o.de = String(x.de || "").trim();
+    o.deSprache = String(x.deSprache || "").trim();
     o.id = String(x.id || (kiste.id + "-" + slug(o.en)));
     o.emoji = x.emoji ? String(x.emoji) : "";
     o.begriff = String(x.begriff || slug(o.de || o.en));
@@ -612,7 +613,7 @@
   WK.sprichDe = function (t, el) { WK.sprichFolge([WK.de(t)], el); };
   WK.wortTeile = function (x) {
     var t = [WK.en(x.en)];
-    if (WK.e.deHilfe === "immer" && x.de) t.push(WK.de(x.de));
+    if (WK.e.deHilfe === "immer" && x.de) t.push(WK.de(x.deSprache || x.de));
     return t;
   };
   WK.sprichWort = function (x, el) { WK.sprichFolge(WK.wortTeile(x), el); };
@@ -780,7 +781,7 @@
       return reihe;
     }
 
-    var deText = x.de;
+    var deText = x.deSprache || x.de;
     if (art === "look") {
       WK.antippbar(titel, x.en, "en-GB");
       mitte.appendChild(bild(x));
@@ -799,7 +800,7 @@
       var gefragt = (o.gefragt) || ((Math.random() < 0.5 || !andere) ? x : andere);
       var richtigJa = gleich(gefragt, x);
       var frage = WK.frage(gefragt);
-      deText = gefragt.de;
+      deText = gefragt.deSprache || gefragt.de;
       box.setAttribute("data-frage", frage);
       WK.antippbar(titel, frage, "en-GB");
       var ja = knopf("", "wk-ja", "Yes");
@@ -824,7 +825,7 @@
       richtigerKnopf = richtigJa ? ja : nein;
       wahlKnoepfe = [ja, nein];
       var antwortTeile = [WK.en(WK.antwort(gefragt, x))];
-      if (e.deHilfe === "immer") antwortTeile.push(WK.de(x.de));
+      if (e.deHilfe === "immer") antwortTeile.push(WK.de(x.deSprache || x.de));
       [ja, nein].forEach(function (b) {
         b.addEventListener("click", function () {
           if (b === richtigerKnopf) geschafft(b, antwortTeile); else daneben(b);
@@ -847,7 +848,7 @@
       daumen.addEventListener("click", function () { geschafft(null); });
       sprechen = function () {
         var t = [WK.en(satz)];
-        if (e.deHilfe === "immer") t.push(WK.de(x.de));
+        if (e.deHilfe === "immer") t.push(WK.de(x.deSprache || x.de));
         WK.sprichFolge(t, hoeren);
       };
       start = sprechen;
