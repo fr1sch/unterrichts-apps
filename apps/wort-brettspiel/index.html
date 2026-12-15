@@ -1,0 +1,1894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wort-Brettspiel – Word Board Game</title>
+<style>
+  :root {
+    --hintergrund: #f7f7f2;
+    --kachel: #ffffff;
+    --text: #1f2a33;
+    --rand: #c9d3da;
+    --kontur: #2B2F36;
+    --akzent: #2a6f97;
+    --blau: #DCEBFA;
+    --gelb: #FBF0CC;
+    --gruen: #E2F2E6;
+    --weg: #D8E6CF;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: var(--hintergrund);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+    font-size: 28px;
+    line-height: 1.3;
+    -webkit-tap-highlight-color: transparent;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  [hidden] { display: none !important; }
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 16px; padding: 12px 24px; flex: 0 0 auto;
+  }
+  .links, .rechts { display: flex; gap: 16px; align-items: center; }
+  .links { min-width: 0; flex: 1 1 auto; }
+  .kopfknopf {
+    min-width: 80px; min-height: 80px; font-size: 36px;
+    border: 2px solid var(--rand); border-radius: 16px;
+    background: var(--kachel); color: var(--text); cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    text-decoration: none; touch-action: manipulation; flex: 0 0 auto;
+  }
+  .kopfknopf:focus-visible { outline: 4px solid var(--akzent); outline-offset: 2px; }
+  #zahnrad { transition: background-color 0.2s linear; }
+  #zahnrad.halten { background-color: #cfe3f3; transition: background-color 2s linear; }
+
+  /* Wer ist dran? (oben groß) */
+  .dran { display: flex; align-items: center; gap: 16px; min-width: 0; }
+  .dran-figur { width: 64px; height: 64px; flex: 0 0 64px; display: flex; }
+  .dran-figur svg { width: 100%; height: 100%; }
+  h1 { margin: 0; font-size: 40px; line-height: 1.15; }
+
+  main {
+    position: relative; flex: 1 1 auto; min-height: 0;
+    display: flex; gap: 16px; padding: 0 24px 16px;
+  }
+
+  /* ===== Spielplan ===== */
+  .brett {
+    position: relative; flex: 1 1 auto; min-width: 0; min-height: 0;
+    background: #fff; border: 3px solid var(--rand); border-radius: 28px; overflow: hidden;
+  }
+  .weg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .feld {
+    position: absolute; border-radius: 50%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 0; background: #fff; border: 4px solid var(--kontur); color: var(--text);
+    font: inherit; cursor: pointer; touch-action: manipulation; z-index: 1;
+  }
+  .feld:focus-visible { outline: 5px solid var(--akzent); outline-offset: 3px; }
+  .feld .wk-symbol { width: 100%; height: 100%; }
+  .feld.start, .feld.ziel { background: var(--gelb); gap: 0; }
+  .feld.ziel { background: var(--gruen); }
+  .feld .feld-emoji { font-size: 1em; line-height: 1; }
+  .feld .feld-name { font-size: 0.42em; font-weight: 800; line-height: 1.1; }
+  .feld.stern { background: var(--gelb); }
+  .feld.stern svg { width: 100%; height: 100%; }
+  .feld.wortfeld { background: #fff; }
+  .feld.naechstes { box-shadow: 0 0 0 8px #3C82D8; border-color: #3C82D8; }
+
+  .figur {
+    position: absolute; z-index: 3; pointer-events: none;
+    transition: left 0.5s ease-in-out, top 0.5s ease-in-out;
+  }
+  .figur svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.25)); }
+  .figur.hopp svg { animation: hopp 0.5s ease-in-out; }
+  .figur.aktiv { z-index: 4; }
+  @keyframes hopp { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-18%); } }
+
+  /* ===== Würfel-Bereich ===== */
+  .seite {
+    flex: 0 0 236px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+  }
+  .wuerfel {
+    width: 150px; height: 150px; display: flex; align-items: center; justify-content: center;
+  }
+  .wuerfel svg { width: 100%; height: 100%; }
+  .wuerfel.rollt svg { animation: wackeln 0.5s ease-in-out infinite alternate; }
+  @keyframes wackeln { from { transform: rotate(-8deg); } to { transform: rotate(8deg); } }
+  .wurf-zahl { margin: 0; font-size: 40px; font-weight: 800; min-height: 52px; text-align: center; }
+  .wk-knopf.roll {
+    width: 220px; min-height: 140px; font-size: 36px; font-weight: 800; line-height: 1.15;
+    border: 4px solid var(--kontur); border-radius: 28px; background: var(--blau);
+  }
+  .wk-knopf.roll:disabled { opacity: 0.45; }
+  .augen-knoepfe { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .wk-knopf.auge { width: 96px; height: 96px; padding: 8px; background: #fff; border: 3px solid var(--kontur); border-radius: 18px; }
+  .wk-knopf.auge svg { width: 100%; height: 100%; }
+  .wk-knopf.auge:disabled { opacity: 0.45; }
+  .echt-text { margin: 0; font-size: 26px; font-weight: 700; text-align: center; }
+  .wk-knopf.neu-knopf { font-size: 24px; min-width: 200px; }
+  .hinweis-zeile { margin: 0; font-size: 28px; font-weight: 700; text-align: center; min-height: 40px; }
+  @media (prefers-reduced-motion: reduce) {
+    .figur { transition: none; }
+    .figur.hopp svg, .wuerfel.rollt svg, .gross-stern { animation: none !important; }
+  }
+
+  /* ===== Ebenen ===== */
+  .ebene {
+    position: absolute; inset: 0; z-index: 10; background: var(--hintergrund);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; padding: 16px 24px;
+  }
+  .ebene.aufgabe { align-items: stretch; }
+  .gross-stern { width: 200px; height: 200px; animation: ein 0.45s ease-out both; }
+  .gross-stern svg { width: 100%; height: 100%; }
+  @keyframes ein { from { opacity: 0; } to { opacity: 1; } }
+  .ebene-text { margin: 0; font-size: 56px; font-weight: 800; text-align: center; }
+  .ebene-figuren { display: flex; gap: 16px; }
+  .ebene-figuren span { width: 72px; height: 72px; display: flex; }
+  .ebene-figuren svg { width: 100%; height: 100%; }
+  .ebene-knoepfe { display: flex; gap: 32px; flex-wrap: wrap; justify-content: center; }
+  .ebene-knoepfe .wk-knopf { min-width: 220px; min-height: 110px; font-size: 40px; font-weight: 700; }
+  .frage-box { background: #fff; border: 3px solid var(--rand); border-radius: 28px; padding: 32px 40px; display: flex; flex-direction: column; align-items: center; gap: 24px; }
+  .frage-box p { margin: 0; font-size: 36px; font-weight: 700; text-align: center; }
+
+  /* ===== Lehrkraft-Einstellungen ===== */
+  .dialog-huelle {
+    position: fixed; inset: 0; z-index: 20; background: rgba(31, 42, 51, 0.45);
+    display: flex; align-items: center; justify-content: center; padding: 16px;
+  }
+  .dialog {
+    background: #fff; width: min(1100px, 100%); max-height: 100%; overflow-y: auto;
+    border-radius: 24px; padding: 24px 32px 32px; font-size: 24px; color: var(--text);
+  }
+  .dialog h2 { margin: 0 0 8px; font-size: 36px; }
+  .dialog-kopf {
+    display: flex; justify-content: space-between; align-items: center; gap: 16px;
+    position: sticky; top: -24px; background: #fff; padding: 8px 0 12px; z-index: 1;
+    border-bottom: 2px solid var(--rand);
+  }
+  .e-gruppe { border: 0; margin: 20px 0 0; padding: 0; }
+  .e-gruppe legend { font-weight: 700; font-size: 26px; padding: 0; margin-bottom: 8px; }
+  .e-hilfe { margin: 4px 0 8px; font-size: 22px; color: #3d4a55; }
+  .e-reihe { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+  .dialog .wk-knopf { font-size: 24px; min-height: 80px; }
+  .dialog .wk-knopf[aria-pressed="true"] { background: var(--blau); border-color: var(--akzent); box-shadow: inset 0 0 0 3px var(--akzent); }
+  .dialog .wk-knopf[aria-pressed="true"]::before { content: "✔ "; }
+  .dialog .wk-knopf .mini { width: 36px; height: 36px; display: inline-flex; vertical-align: middle; margin-left: 6px; }
+  .dialog .wk-knopf .mini svg { width: 100%; height: 100%; }
+  .e-hinweis { background: var(--gelb); border: 2px solid #d9b54a; border-radius: 16px; padding: 12px 16px; margin: 16px 0 0; white-space: pre-line; }
+  .fertig-knopf { background: var(--blau) !important; font-weight: 700; }
+</style>
+</head>
+<body>
+<header>
+  <div class="links">
+    <a class="kopfknopf" id="heim" href="../../index.html" aria-label="Home">🏠</a>
+    <div class="dran" id="dran">
+      <span class="dran-figur" id="dranFigur" aria-hidden="true"></span>
+      <h1 id="titel" aria-live="polite">Word Board Game</h1>
+    </div>
+  </div>
+  <div class="rechts">
+    <button class="kopfknopf" id="vollbild" type="button" aria-label="Full screen">⛶</button>
+    <button class="kopfknopf" id="zahnrad" type="button" aria-label="Einstellungen (2 Sekunden halten)" title="Einstellungen: 2 Sekunden gedrückt halten">⚙️</button>
+  </div>
+</header>
+
+<main id="buehne">
+  <div class="brett" id="brett" aria-label="Board">
+    <svg class="weg" id="weg" aria-hidden="true"></svg>
+  </div>
+  <div class="seite" id="seite">
+    <div class="wuerfel" id="wuerfel" aria-hidden="true"></div>
+    <p class="wurf-zahl" id="wurfZahl" aria-live="polite"></p>
+    <button class="wk-knopf roll" id="rollBtn" type="button">Roll the dice! <span aria-hidden="true">🎲</span></button>
+    <p class="echt-text" id="echtText" hidden>How many? 🎲</p>
+    <div class="augen-knoepfe" id="augenKnoepfe" hidden></div>
+    <p class="hinweis-zeile" id="hinweisZeile" aria-live="polite"></p>
+    <button class="wk-knopf neu-knopf" id="neuBtn" type="button">New game <span aria-hidden="true">🔁</span></button>
+  </div>
+
+  <section class="ebene aufgabe" id="aufgabe" hidden aria-live="polite"></section>
+
+  <section class="ebene" id="rueckfrage" hidden lang="de">
+    <div class="frage-box">
+      <p>Neues Spiel beginnen?<br>Alle Figuren gehen zurück zum Start.</p>
+      <div class="ebene-knoepfe">
+        <button class="wk-knopf" id="frageJa" type="button">Ja, neues Spiel</button>
+        <button class="wk-knopf" id="frageNein" type="button">Nein</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="ebene" id="ende" hidden>
+    <span class="gross-stern" id="endeStern" aria-hidden="true"></span>
+    <p class="ebene-text" id="endeText">We did it! Well done, everyone!</p>
+    <div class="ebene-figuren" id="endeFiguren" aria-hidden="true"></div>
+    <div class="ebene-knoepfe">
+      <button class="wk-knopf" id="nochmalBtn" type="button">Again <span aria-hidden="true">🔁</span></button>
+      <button class="wk-knopf" id="neuesSpielBtn" type="button">New game <span aria-hidden="true">✨</span></button>
+    </div>
+  </section>
+</main>
+
+<div class="dialog-huelle" id="einstellungen" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="eTitel" lang="de" id="dialog"></div>
+</div>
+
+<script>
+// === WORTKISTEN-BAUSTEIN v1 – in allen Wortspiel-Apps gleich halten ===
+// Wortkisten (Start + eigene aus IndexedDB "wortkisten"), englische Sätze,
+// Symbole (eigenes Bild -> /symbole/ -> Emoji), Vorlesen en-GB/de-DE,
+// Wortaufgaben in 6 Antwortarten, ruhige Rückmeldung, eigene Bilder.
+// Anleitung: /apps/_wortkisten-baustein.md
+(function () {
+  "use strict";
+  var WK = window.WK = {};
+  WK.version = 1;
+  WK.basis = "../../"; // Weg von der App zum Hauptordner (dort liegt /symbole/)
+  WK.e = {             // Einstellungen – die App setzt hier ihr eigenes Objekt ein
+    vorlesen: true, ton: true, tempo: "normal", deHilfe: "antippen",
+    deRueckmeldung: false, seitenTauschen: false, eigenesJaNein: false
+  };
+
+  // ---------- Helfer ----------
+  function mk(tag, klasse, text) {
+    var x = document.createElement(tag);
+    if (klasse) x.className = klasse;
+    if (text != null) x.textContent = text;
+    return x;
+  }
+  function knopf(text, klasse, label) {
+    var b = mk("button", "wk-knopf" + (klasse ? " " + klasse : ""), text);
+    b.type = "button";
+    if (label) b.setAttribute("aria-label", label);
+    return b;
+  }
+  function mischen(a) {
+    a = a.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function slug(s) {
+    return String(s).toLowerCase()
+      .replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
+      .replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+  }
+  WK.mk = mk; WK.knopf = knopf; WK.mischen = mischen; WK.slug = slug;
+
+  // ---------- 1. Startkisten ----------
+  function w(en, de, emoji, mehr) {
+    var o = { en: en, de: de, emoji: emoji || "" };
+    if (mehr) for (var k in mehr) o[k] = mehr[k];
+    return o;
+  }
+  var NM = { nurMehrzahl: true };
+  var NZ = { zaehlbar: false };
+  function farbe(en, de, hex) { return w(en, de, "", { farbe: hex, begriff: "farbe_" + slug(de) }); }
+  function zahl(en, de, n) { return w(en, de, "", { zahl: n, begriff: "zahl_" + n }); }
+  var START = [
+    { id: "fruit", name: "Fruit", nameDe: "Obst", symbol: "🍎", woerter: [
+      w("apple", "Apfel", "🍎"), w("banana", "Banane", "🍌"), w("pear", "Birne", "🍐"),
+      w("strawberry", "Erdbeere", "🍓"), w("grapes", "Weintrauben", "🍇", NM),
+      w("lemon", "Zitrone", "🍋"), w("cherries", "Kirschen", "🍒", NM), w("orange", "Orange", "🍊", { deSprache: "die Orange" }) ] },
+    { id: "food", name: "Food and drinks", nameDe: "Essen und Trinken", symbol: "🍕", woerter: [
+      w("water", "Wasser", "💧", NZ), w("juice", "Saft", "🧃", NZ), w("milk", "Milch", "🥛", NZ),
+      w("tea", "Tee", "🍵", NZ), w("pizza", "Pizza", "🍕", NZ), w("pasta", "Nudeln", "🍝", NZ),
+      w("ice cream", "Eis", "🍦", NZ), w("cheese", "Käse", "🧀", NZ), w("chips", "Pommes", "🍟", NM),
+      w("egg", "Ei", "🥚") ] },
+    { id: "bakery", name: "Bakery", nameDe: "Bäckerei", symbol: "🥐", woerter: [
+      w("roll", "Brötchen", "", { preis: 2, begriff: "broetchen" }),
+      w("croissant", "Croissant", "🥐", { preis: 2 }), w("cookie", "Keks", "🍪", { preis: 1 }),
+      w("doughnut", "Donut", "🍩", { preis: 2 }), w("cupcake", "Cupcake", "🧁", { preis: 2 }),
+      w("sandwich", "belegtes Brot", "🥪", { preis: 3 }) ] },
+    { id: "clothes", name: "Clothes", nameDe: "Kleidung", symbol: "👕", woerter: [
+      w("jacket", "Jacke", "🧥"), w("trousers", "Hose", "👖", NM), w("T-shirt", "T-Shirt", "👕"),
+      w("socks", "Socken", "🧦", NM), w("scarf", "Schal", "🧣", { plural: "scarves" }),
+      w("gloves", "Handschuhe", "🧤", NM), w("shoes", "Schuhe", "👟", NM), w("dress", "Kleid", "👗") ] },
+    { id: "animals", name: "Animals", nameDe: "Tiere", symbol: "🐕", woerter: [
+      w("dog", "Hund", "🐕"), w("cat", "Katze", "🐈"), w("mouse", "Maus", "🐭", { plural: "mice" }),
+      w("horse", "Pferd", "🐴"), w("cow", "Kuh", "🐄"), w("pig", "Schwein", "🐖"),
+      w("rabbit", "Hase", "🐇"), w("fish", "Fisch", "🐟", { plural: "fish" }) ] },
+    { id: "classroom", name: "Classroom", nameDe: "Klassenzimmer", symbol: "🎒", woerter: [
+      w("pencil", "Bleistift", "✏️"), w("scissors", "Schere", "✂️", NM), w("book", "Buch", "📕"),
+      w("schoolbag", "Schultasche", "🎒"), w("ruler", "Lineal", "📏"), w("chair", "Stuhl", "🪑"),
+      w("clock", "Uhr", "🕐"), w("computer", "Computer", "💻") ] },
+    { id: "colours", name: "Colours", nameDe: "Farben", symbol: "🎨", art: "farbe", woerter: [
+      farbe("red", "rot", "#D62828"), farbe("blue", "blau", "#1F6FD1"), farbe("green", "grün", "#2E9E4F"),
+      farbe("yellow", "gelb", "#F5CE2E"), farbe("orange", "orange", "#F08C24"),
+      farbe("purple", "lila", "#7B3FB5"), farbe("black", "schwarz", "#1B1B1B"),
+      farbe("white", "weiß", "#FFFFFF") ] },
+    { id: "numbers", name: "Numbers", nameDe: "Zahlen", symbol: "🔢", art: "zahl", woerter: [
+      zahl("one", "eins", 1), zahl("two", "zwei", 2), zahl("three", "drei", 3), zahl("four", "vier", 4),
+      zahl("five", "fünf", 5), zahl("six", "sechs", 6), zahl("seven", "sieben", 7),
+      zahl("eight", "acht", 8), zahl("nine", "neun", 9), zahl("ten", "zehn", 10) ] },
+    { id: "feelings", name: "Feelings", nameDe: "Gefühle", symbol: "😊", art: "gefuehl", woerter: [
+      w("happy", "froh", "😊"), w("sad", "traurig", "😢"), w("tired", "müde", "😴"),
+      w("angry", "wütend", "😠"), w("ill", "krank", "🤒"), w("OK", "okay", "🙂") ] }
+  ];
+
+  function mehrzahl(en) {
+    if (/[^aeiou]y$/i.test(en)) return en.slice(0, -1) + "ies";
+    if (/(s|sh|ch|x|z)$/i.test(en)) return en + "es";
+    return en + "s";
+  }
+  function autoArtikel(en) {
+    var s = en.toLowerCase();
+    if (/^(uni|use|usu|eu|one)/.test(s)) return "a";
+    if (/^(hour|honest|honour)/.test(s)) return "an";
+    return /^[aeiou]/.test(s) ? "an" : "a";
+  }
+  function wortNormal(x, kiste) {
+    var o = {};
+    for (var k in x) o[k] = x[k];
+    o.en = String(x.en || "").trim();
+    o.de = String(x.de || "").trim();
+    o.deSprache = String(x.deSprache || "").trim();
+    o.id = String(x.id || (kiste.id + "-" + slug(o.en)));
+    o.emoji = x.emoji ? String(x.emoji) : "";
+    o.begriff = String(x.begriff || slug(o.de || o.en));
+    o.nurMehrzahl = !!x.nurMehrzahl;
+    o.zaehlbar = x.zaehlbar !== false;
+    o.plural = x.plural ? String(x.plural) : ((o.nurMehrzahl || !o.zaehlbar) ? o.en : mehrzahl(o.en));
+    o.artikel = (x.artikel === "a" || x.artikel === "an") ? x.artikel : autoArtikel(o.en);
+    o.preis = (typeof x.preis === "number" && isFinite(x.preis)) ? Math.round(x.preis) : null;
+    o.farbe = (typeof x.farbe === "string" && /^#[0-9a-f]{3,6}$/i.test(x.farbe)) ? x.farbe : null;
+    o.zahl = (typeof x.zahl === "number" && x.zahl >= 0 && x.zahl <= 20) ? Math.round(x.zahl) : null;
+    o.kisteId = kiste.id;
+    o.kisteArt = kiste.art || "ding";
+    return o;
+  }
+  function kisteNormal(k) {
+    var kiste = {
+      id: String(k.id), name: String(k.name || k.id), nameDe: String(k.nameDe || k.name || k.id),
+      symbol: String(k.symbol || "📦"), art: k.art || "ding", eigen: !!k.eigen
+    };
+    kiste.woerter = (k.woerter || []).filter(function (x) { return x && x.en; })
+      .map(function (x) { return wortNormal(x, kiste); });
+    return kiste;
+  }
+  WK.startKisten = function () { return START.map(kisteNormal); };
+
+  // ---------- IndexedDB (alles in try/catch) ----------
+  // schreiben = false: eine fehlende Datenbank wird NICHT angelegt.
+  function dbOeffnen(name, schreiben) {
+    return new Promise(function (fertig) {
+      try {
+        if (!window.indexedDB) return fertig(null);
+        var r = indexedDB.open(name);
+        r.onupgradeneeded = function () {
+          if (!schreiben) { try { r.transaction.abort(); } catch (e) {} return; }
+          var db = r.result;
+          if (name === "symbolsaetze") {
+            if (!db.objectStoreNames.contains("saetze")) db.createObjectStore("saetze", { keyPath: "id" });
+            if (!db.objectStoreNames.contains("bilder")) db.createObjectStore("bilder", { keyPath: "key" });
+          }
+          if (name === "wortkisten") {
+            if (!db.objectStoreNames.contains("kisten")) db.createObjectStore("kisten", { keyPath: "id" });
+          }
+        };
+        r.onsuccess = function () { fertig(r.result); };
+        r.onerror = function (ev) { try { ev.preventDefault(); } catch (e) {} fertig(null); };
+        r.onblocked = function () { fertig(null); };
+      } catch (e) { fertig(null); }
+    });
+  }
+  function schliessen(db) { try { if (db) db.close(); } catch (e) {} }
+  function alleLesen(db, store) {
+    return new Promise(function (fertig) {
+      try {
+        if (!db || !db.objectStoreNames.contains(store)) return fertig([]);
+        var r = db.transaction(store, "readonly").objectStore(store).getAll();
+        r.onsuccess = function () { fertig(r.result || []); };
+        r.onerror = function () { fertig([]); };
+      } catch (e) { fertig([]); }
+    });
+  }
+  function lesen(dbName, store) {
+    return dbOeffnen(dbName, false).then(function (db) {
+      return alleLesen(db, store).then(function (l) { schliessen(db); return l; });
+    });
+  }
+  function dbAktion(dbName, stores, aktion) {
+    return dbOeffnen(dbName, true).then(function (db) {
+      return new Promise(function (fertig) {
+        if (!db) return fertig(false);
+        try {
+          var tx = db.transaction(stores, "readwrite");
+          tx.oncomplete = function () { schliessen(db); fertig(true); };
+          tx.onerror = tx.onabort = function () { schliessen(db); fertig(false); };
+          aktion(tx);
+        } catch (e) { schliessen(db); fertig(false); }
+      });
+    });
+  }
+
+  // Alle Kisten: Startkisten + eigene Kisten der Lehrkraft
+  WK.alleKisten = function () {
+    var start = WK.startKisten();
+    return lesen("wortkisten", "kisten").then(function (liste) {
+      var ids = {};
+      start.forEach(function (k) { ids[k.id] = 1; });
+      var eigene = [];
+      liste.forEach(function (k) {
+        try {
+          if (!k || !k.name || !Array.isArray(k.woerter)) return;
+          var kk = {};
+          for (var x in k) kk[x] = k[x];
+          kk.id = String(k.id || slug(k.name));
+          if (ids[kk.id]) kk.id = "eigen-" + kk.id;
+          ids[kk.id] = 1;
+          kk.eigen = true;
+          var n = kisteNormal(kk);
+          if (n.woerter.length) eigene.push(n);
+        } catch (e) {}
+      });
+      return start.concat(eigene);
+    }).catch(function () { return start; });
+  };
+
+  // 7. "Doppelte nicht mischen": Wörter, deren Wort oder Emoji in mehr als
+  // einer gewählten Kiste vorkommt, werden weggelassen.
+  WK.woerterAus = function (kisten) {
+    var zaehl = {};
+    function merke(key, kid) { (zaehl[key] = zaehl[key] || {})[kid] = 1; }
+    function doppelt(key) { return Object.keys(zaehl[key] || {}).length > 1; }
+    kisten.forEach(function (k) {
+      k.woerter.forEach(function (x) {
+        merke("w:" + x.en.toLowerCase(), k.id);
+        if (x.emoji) merke("e:" + x.emoji, k.id);
+      });
+    });
+    var aus = [];
+    kisten.forEach(function (k) {
+      k.woerter.forEach(function (x) {
+        if (kisten.length > 1 && (doppelt("w:" + x.en.toLowerCase()) || (x.emoji && doppelt("e:" + x.emoji)))) return;
+        aus.push(x);
+      });
+    });
+    return aus;
+  };
+
+  // ---------- 2. Sprachhilfen ----------
+  var OHNE_ARTIKEL = { farbe: 1, zahl: 1, gefuehl: 1 };
+  function ohneArtikel(x) { return !!OHNE_ARTIKEL[x.kisteArt]; }
+  WK.mitArtikel = function (x) {
+    if (x.nurMehrzahl || !x.zaehlbar || ohneArtikel(x)) return x.en;
+    return x.artikel + " " + x.en;
+  };
+  WK.frage = function (x) { return x.nurMehrzahl ? "Are they " + x.en + "?" : "Is it " + WK.mitArtikel(x) + "?"; };
+  WK.aussage = function (x) { return x.nurMehrzahl ? "They're " + x.en + "." : "It's " + WK.mitArtikel(x) + "."; };
+  WK.antwort = function (gefragt, gezeigt) {
+    var ja = gefragt.en.toLowerCase() === gezeigt.en.toLowerCase();
+    var kurz = gefragt.nurMehrzahl ? (ja ? "Yes, they are." : "No, they aren't.") : (ja ? "Yes, it is." : "No, it isn't.");
+    return kurz + " " + WK.aussage(gezeigt);
+  };
+  WK.magstDu = function (x) {
+    var wort = (x.zaehlbar && !x.nurMehrzahl && !ohneArtikel(x)) ? x.plural : x.en;
+    return "Do you like " + wort + "?";
+  };
+  WK.bitte = function (x) { return WK.mitArtikel(x) + ", please"; };
+  WK.finde = function (x) {
+    if (x.kisteArt === "farbe") return "Find something " + x.en + "!";
+    if (x.kisteArt === "zahl") return "Find number " + x.en + "!";
+    if (x.kisteArt === "gefuehl") return "Show me " + x.en + "!";
+    return "Find the " + x.en + "!";
+  };
+  WK.preisSatz = function (x) {
+    if (x.preis == null) return "";
+    return "It's " + x.preis + (x.preis === 1 ? " euro." : " euros.");
+  };
+
+  // ---------- 3. Symbole ----------
+  var setListe = {};      // Begriff -> Datei in /symbole/ (aus symbole/liste.json)
+  var eigeneBilder = {};  // Begriff -> Bild (data-URL) im aktiven Symbolsatz
+  var BROETCHEN = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img"><title>Brötchen</title>' +
+    '<g stroke="#2B2F36" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M10 66Q10 28 50 28Q90 28 90 66Q90 74 82 74H18Q10 74 10 66Z" fill="#D9853B"/>' +
+    '<path d="M32 46Q50 38 68 46" fill="none"/></g></svg>';
+  var EIGENE_SVG = { broetchen: BROETCHEN };
+
+  WK.aktiverSatz = function (neu) {
+    if (neu !== undefined) { try { localStorage.setItem("symbole.aktiverSatz", neu || ""); } catch (e) {} }
+    try { return localStorage.getItem("symbole.aktiverSatz") || ""; } catch (e) { return ""; }
+  };
+  function gueltigesBild(d) {
+    return typeof d === "string" && /^data:image\/(png|jpeg|svg\+xml)[;,]/.test(d) && d.length < 4000000;
+  }
+  WK.bilderLaden = function () {
+    var satz = WK.aktiverSatz();
+    eigeneBilder = {};
+    if (!satz) return Promise.resolve();
+    return lesen("symbolsaetze", "bilder").then(function (l) {
+      l.forEach(function (b) { if (b && b.satz === satz && gueltigesBild(b.daten)) eigeneBilder[b.begriff] = b.daten; });
+    });
+  };
+  WK.ladeSymbole = function () {
+    var a = Promise.resolve().then(function () {
+      return fetch(WK.basis + "symbole/liste.json", { cache: "no-cache" });
+    }).then(function (r) { return r.ok ? r.json() : {}; })
+      .then(function (j) { setListe = (j && j.symbole) || {}; })
+      .catch(function () { setListe = {}; });
+    return Promise.all([a, WK.bilderLaden().catch(function () {})]);
+  };
+  WK.hatEigenesBild = function (x) { return !!eigeneBilder[x.begriff]; };
+
+  function punkteSvg(n) {
+    var reihen = n > 5 ? 2 : 1, h = reihen * 20 + 4;
+    var s = '<svg class="wk-punkte" viewBox="0 0 100 ' + h + '" aria-hidden="true">';
+    for (var i = 0; i < n; i++) {
+      var cx = 12 + (i % 5) * 19, cy = 12 + Math.floor(i / 5) * 20;
+      s += '<circle cx="' + cx + '" cy="' + cy + '" r="7" fill="#3C82D8" stroke="#2B2F36" stroke-width="3"/>';
+    }
+    return s + "</svg>";
+  }
+  function ersatzSymbol(box, x) {
+    if (x.kisteArt === "farbe" && x.farbe) {
+      box.innerHTML = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="' +
+        x.farbe + '" stroke="#2B2F36" stroke-width="4"/></svg>';
+      box.setAttribute("data-quelle", "farbe");
+    } else if (x.kisteArt === "zahl" && x.zahl != null) {
+      var z = mk("span", "wk-zahl");
+      z.appendChild(mk("span", "wk-ziffer", String(x.zahl)));
+      z.insertAdjacentHTML("beforeend", punkteSvg(x.zahl));
+      box.appendChild(z);
+      box.setAttribute("data-quelle", "zahl");
+    } else if (x.emoji) {
+      box.appendChild(mk("span", "wk-emoji", x.emoji));
+      box.setAttribute("data-quelle", "emoji");
+    } else if (EIGENE_SVG[x.begriff]) {
+      box.innerHTML = EIGENE_SVG[x.begriff];
+      box.setAttribute("data-quelle", "svg");
+    } else {
+      box.appendChild(mk("span", "wk-emoji", "❔"));
+      box.setAttribute("data-quelle", "leer");
+    }
+  }
+  // Reihenfolge: eigenes Bild (aktiver Symbolsatz) -> /symbole/ -> Emoji/Sonderfall
+  WK.symbolElement = function (x) {
+    var box = mk("span", "wk-symbol");
+    box.setAttribute("aria-hidden", "true");
+    var eigen = eigeneBilder[x.begriff];
+    var quelle = eigen || (setListe[x.begriff] ? WK.basis + "symbole/" + setListe[x.begriff] : "");
+    if (quelle) {
+      var img = mk("img");
+      img.alt = "";
+      img.draggable = false;
+      img.onerror = function () { box.textContent = ""; ersatzSymbol(box, x); };
+      img.src = quelle;
+      box.appendChild(img);
+      box.setAttribute("data-quelle", eigen ? "eigen" : "set");
+    } else {
+      ersatzSymbol(box, x);
+    }
+    return box;
+  };
+
+  // ---------- 4. Vorlesen ----------
+  var beruehrt = false; // iPad-Regel: erst nach der ersten Berührung sprechen
+  function beruehrung() { beruehrt = true; }
+  ["pointerdown", "touchstart", "keydown"].forEach(function (t) {
+    document.addEventListener(t, beruehrung, true);
+  });
+  var stimmen = [];
+  function stimmenLaden() {
+    try { stimmen = window.speechSynthesis ? (speechSynthesis.getVoices() || []) : []; } catch (e) { stimmen = []; }
+  }
+  stimmenLaden();
+  try { speechSynthesis.addEventListener("voiceschanged", stimmenLaden); } catch (e) {}
+  function stimmeFuer(lang) {
+    var l = lang.toLowerCase(), genau = null, aehnlich = null;
+    stimmen.forEach(function (v) {
+      var vl = String(v.lang || "").replace("_", "-").toLowerCase();
+      if (vl === l && !genau) genau = v;
+      else if (vl.indexOf(l.slice(0, 2)) === 0 && !aehnlich) aehnlich = v;
+    });
+    return genau || aehnlich;
+  }
+  WK.hatEnglischeStimme = function () {
+    stimmenLaden();
+    return stimmen.some(function (v) { return /^en/i.test(String(v.lang || "")); });
+  };
+  WK.stimmenHinweis = function () {
+    return "Auf diesem Gerät wurde keine englische Stimme gefunden. So kommt sie dazu:\n" +
+      "• iPad: Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Englisch → eine Stimme „Vereinigtes Königreich“ laden.\n" +
+      "• Windows: Einstellungen → Zeit und Sprache → Sprache → „Englisch (Vereinigtes Königreich)“ hinzufügen (mit Sprachausgabe).\n" +
+      "• Android: Einstellungen → Bedienungshilfen → Text-in-Sprache → Sprachdaten für Englisch laden.\n" +
+      "Danach die App neu laden.";
+  };
+  WK.en = function (t) { return { text: t, lang: "en-GB" }; };
+  WK.de = function (t) { return { text: t, lang: "de-DE" }; };
+  var markiert = null;
+  WK.sprichFolge = function (teile, element) {
+    if (!WK.e.vorlesen || !beruehrt || !window.speechSynthesis) return;
+    try {
+      speechSynthesis.cancel();
+      if (markiert) markiert.classList.remove("wk-spricht");
+      var rate = WK.e.tempo === "langsam" ? 0.75 : 0.9;
+      var liste = teile.filter(function (t) { return t && t.text; });
+      liste.forEach(function (t, i) {
+        var u = new SpeechSynthesisUtterance(t.text);
+        u.lang = t.lang;
+        u.rate = rate;
+        var v = stimmeFuer(t.lang);
+        if (v) u.voice = v;
+        if (element && i === liste.length - 1) {
+          u.onend = u.onerror = function () { element.classList.remove("wk-spricht"); };
+        }
+        speechSynthesis.speak(u);
+      });
+      if (element) { element.classList.add("wk-spricht"); markiert = element; }
+    } catch (e) {}
+  };
+  WK.sprichEn = function (t, el) { WK.sprichFolge([WK.en(t)], el); };
+  WK.sprichDe = function (t, el) { WK.sprichFolge([WK.de(t)], el); };
+  WK.wortTeile = function (x) {
+    var t = [WK.en(x.en)];
+    if (WK.e.deHilfe === "immer" && x.de) t.push(WK.de(x.deSprache || x.de));
+    return t;
+  };
+  WK.sprichWort = function (x, el) { WK.sprichFolge(WK.wortTeile(x), el); };
+  WK.stopp = function () {
+    try { if (window.speechSynthesis) speechSynthesis.cancel(); } catch (e) {}
+    if (markiert) markiert.classList.remove("wk-spricht");
+  };
+  // Jedes Wort eines Textes zum Vorlesen antippbar machen
+  WK.antippbar = function (el, text, lang) {
+    el.textContent = "";
+    var teile = String(text).split(/\s+/).filter(Boolean);
+    teile.forEach(function (t, i) {
+      var s = mk("span", "wk-wort", t);
+      s.tabIndex = 0;
+      s.setAttribute("role", "button");
+      var sauber = t.replace(/[!?.,:;]+$/, "");
+      function los(ev) { if (ev) ev.stopPropagation(); WK.sprichFolge([{ text: sauber, lang: lang }], s); }
+      s.addEventListener("click", los);
+      s.addEventListener("keydown", function (ev) {
+        if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); los(ev); }
+      });
+      el.appendChild(s);
+      if (i < teile.length - 1) el.appendChild(document.createTextNode(" "));
+    });
+  };
+
+  // ---------- Töne (weich, nur wenn "Ton" an) ----------
+  var audio = null;
+  function audioCtx() {
+    try {
+      if (!audio) {
+        var A = window.AudioContext || window.webkitAudioContext;
+        if (!A) return null;
+        audio = new A();
+      }
+      if (audio.state === "suspended") audio.resume();
+      return audio;
+    } catch (e) { return null; }
+  }
+  function note(f, start, dauer, laut) {
+    var c = audioCtx();
+    if (!c) return;
+    try {
+      var o = c.createOscillator(), g = c.createGain(), t = c.currentTime + start;
+      o.type = "sine"; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(laut, t + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dauer);
+      o.connect(g); g.connect(c.destination);
+      o.start(t); o.stop(t + dauer + 0.05);
+    } catch (e) {}
+  }
+  WK.weicherTon = function () { if (!WK.e.ton) return; note(523.25, 0, 0.5, 0.07); note(659.25, 0.16, 0.6, 0.06); };
+  WK.tick = function () { if (!WK.e.ton) return; note(660, 0, 0.06, 0.025); };
+
+  // ---------- 6. Rückmeldung ----------
+  var lobNr = 0;
+  WK.lob = function () {
+    lobNr++;
+    var erst = lobNr % 2 === 1;
+    return WK.e.deRueckmeldung ? WK.de(erst ? "Super!" : "Gut gemacht!") : WK.en(erst ? "Great!" : "Well done!");
+  };
+  WK.nochmal = function () { return WK.e.deRueckmeldung ? WK.de("Probier's noch mal.") : WK.en("Try again."); };
+  WK.STERN = '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 8L62 36L92 38L69 58L76 89L50 73L24 89L31 58L8 38L38 36Z" fill="#F2C230" stroke="#2B2F36" stroke-width="4" stroke-linejoin="round"/></svg>';
+
+  // ---------- 5. Wortaufgabe in 6 Antwortarten ----------
+  WK.ARTEN = {
+    look: "Look and listen", listen: "Listen and point", yesno: "Yes or no",
+    say: "Say it", find: "Find it", read: "Read"
+  };
+  function gleich(a, b) {
+    return a.en.toLowerCase() === b.en.toLowerCase() || (!!a.emoji && a.emoji === b.emoji);
+  }
+  // Ablenker: zuerst aus derselben Kiste, dann aus den anderen gewählten Kisten
+  WK.ablenker = function (wort, pool, anzahl, reserve) {
+    pool = pool || []; reserve = reserve || [];
+    var gleicheKiste = function (l) { return mischen(l.filter(function (p) { return p.kisteId === wort.kisteId; })); };
+    var andere = function (l) { return mischen(l.filter(function (p) { return p.kisteId !== wort.kisteId; })); };
+    var reihe = gleicheKiste(pool).concat(gleicheKiste(reserve), andere(pool), andere(reserve));
+    var wahl = [];
+    reihe.forEach(function (p) {
+      if (wahl.length >= anzahl || gleich(p, wort)) return;
+      if (wahl.some(function (q) { return gleich(p, q); })) return;
+      wahl.push(p);
+    });
+    return wahl;
+  };
+
+  // o: { wort, art, anzahl (2–4), pool, reserve, onWeiter }
+  WK.aufgabe = function (ziel, o) {
+    var x = o.wort, e = WK.e;
+    var art = WK.ARTEN[o.art] ? o.art : "look";
+    var anzahl = Math.max(2, Math.min(4, o.anzahl || 3));
+    ziel.textContent = "";
+    var box = mk("div", "wk-aufgabe wk-art-" + art);
+    box.setAttribute("data-art", art);
+    var titel = mk("p", "wk-satz");
+    var mitte = mk("div", "wk-mitte");
+    var rueck = mk("div", "wk-rueck");
+    rueck.setAttribute("aria-live", "polite");
+    var leiste = mk("div", "wk-leiste");
+    box.appendChild(titel); box.appendChild(mitte); box.appendChild(rueck); box.appendChild(leiste);
+    ziel.appendChild(box);
+
+    var geloest = false, fehler = 0, wahlKnoepfe = [], richtigerKnopf = null, daumen = null;
+    var sprechen = function () {};
+    var start = function () {};
+    var weiter = knopf("Next ➡️", "wk-weiter");
+    weiter.hidden = true;
+    weiter.addEventListener("click", function () { WK.stopp(); if (o.onWeiter) o.onWeiter(); });
+    var hoeren = knopf("🔈", "wk-hoeren", "Listen");
+    hoeren.addEventListener("click", function () { sprechen(); });
+    function deKnopf(text) {
+      if (e.deHilfe !== "antippen" || !text) return null;
+      var b = knopf("DE", "wk-de", "Deutsch");
+      b.setAttribute("lang", "de");
+      b.addEventListener("click", function () { WK.sprichDe(text, b); });
+      return b;
+    }
+    function bild(wort) {
+      var k = mk("div", "wk-bild");
+      k.appendChild(WK.symbolElement(wort));
+      return k;
+    }
+    function geschafft(k, teile) {
+      if (geloest) return;
+      geloest = true;
+      if (k) k.classList.add("wk-richtig");
+      wahlKnoepfe.forEach(function (b) { if (b !== k) b.disabled = true; });
+      var lob = WK.lob();
+      rueck.textContent = "";
+      var s = mk("span", "wk-stern"); s.innerHTML = WK.STERN;
+      rueck.appendChild(s);
+      rueck.appendChild(mk("span", "wk-lob", lob.text));
+      WK.weicherTon();
+      WK.sprichFolge([lob].concat(teile || WK.wortTeile(x)));
+      if (daumen) daumen.hidden = true;
+      weiter.hidden = false;
+      box.setAttribute("data-geloest", "ja");
+      try { weiter.focus({ preventScroll: true }); } catch (err) {}
+    }
+    function daneben(k) {
+      if (geloest) return;
+      fehler++;
+      k.classList.add("wk-grau");
+      k.disabled = true;
+      var n = WK.nochmal();
+      rueck.textContent = "";
+      rueck.appendChild(mk("span", "wk-nochmal", n.text));
+      WK.sprichFolge([n]);
+      if (fehler >= 2 && richtigerKnopf) richtigerKnopf.classList.add("wk-hinweis");
+    }
+    function wahlKarten(mitBild) {
+      var auswahl = mischen([x].concat(WK.ablenker(x, o.pool, anzahl - 1, o.reserve)));
+      var reihe = mk("div", "wk-wahl" + (mitBild ? "" : " wk-wahl-woerter"));
+      auswahl.forEach(function (y) {
+        var b = mitBild ? knopf("", "wk-karte", y.en) : knopf(y.en, "wk-wortkarte");
+        if (mitBild) b.appendChild(WK.symbolElement(y));
+        b.setAttribute("data-wort", y.id);
+        b.addEventListener("click", function () { if (y === x) geschafft(b); else daneben(b); });
+        if (y === x) richtigerKnopf = b;
+        wahlKnoepfe.push(b);
+        reihe.appendChild(b);
+      });
+      return reihe;
+    }
+
+    var deText = x.deSprache || x.de;
+    if (art === "look") {
+      WK.antippbar(titel, x.en, "en-GB");
+      mitte.appendChild(bild(x));
+      sprechen = function () { WK.sprichWort(x, hoeren); };
+      start = sprechen;
+      geloest = true;
+      weiter.hidden = false;
+      box.setAttribute("data-geloest", "ja");
+    } else if (art === "listen") {
+      WK.antippbar(titel, "Listen and point.", "en-GB");
+      mitte.appendChild(wahlKarten(true));
+      sprechen = function () { WK.sprichWort(x, hoeren); };
+      start = sprechen;
+    } else if (art === "yesno") {
+      var andere = WK.ablenker(x, o.pool, 1, o.reserve)[0];
+      var gefragt = (o.gefragt) || ((Math.random() < 0.5 || !andere) ? x : andere);
+      var richtigJa = gleich(gefragt, x);
+      var frage = WK.frage(gefragt);
+      deText = gefragt.deSprache || gefragt.de;
+      box.setAttribute("data-frage", frage);
+      WK.antippbar(titel, frage, "en-GB");
+      var ja = knopf("", "wk-ja", "Yes");
+      ja.appendChild(mk("span", "wk-jn-symbol", "👍"));
+      ja.appendChild(mk("span", "", "Yes"));
+      var nein = knopf("", "wk-nein", "No");
+      nein.appendChild(mk("span", "wk-jn-symbol", "👎"));
+      nein.appendChild(mk("span", "", "No"));
+      var links = e.seitenTauschen ? nein : ja, rechts = e.seitenTauschen ? ja : nein;
+      var reihe = mk("div", "wk-janein");
+      if (e.eigenesJaNein) {
+        // Das Kind antwortet mit eigenem Zeichen, die Lehrkraft tippt.
+        box.classList.add("wk-lehrkraft");
+        reihe.appendChild(bild(x));
+        var lk = mk("div", "wk-lehrkraft-tasten");
+        lk.appendChild(links); lk.appendChild(rechts);
+        leiste.appendChild(lk);
+      } else {
+        reihe.appendChild(links); reihe.appendChild(bild(x)); reihe.appendChild(rechts);
+      }
+      mitte.appendChild(reihe);
+      richtigerKnopf = richtigJa ? ja : nein;
+      wahlKnoepfe = [ja, nein];
+      var antwortTeile = [WK.en(WK.antwort(gefragt, x))];
+      if (e.deHilfe === "immer") antwortTeile.push(WK.de(x.deSprache || x.de));
+      [ja, nein].forEach(function (b) {
+        b.addEventListener("click", function () {
+          if (b === richtigerKnopf) geschafft(b, antwortTeile); else daneben(b);
+        });
+      });
+      sprechen = function () { WK.sprichEn(frage, hoeren); };
+      start = sprechen;
+    } else if (art === "say") {
+      WK.antippbar(titel, "Say it!", "en-GB");
+      mitte.appendChild(bild(x));
+      daumen = knopf("👍", "wk-daumen", "Done");
+      daumen.addEventListener("click", function () { geschafft(null); });
+      sprechen = function () { WK.sprichWort(x, hoeren); };
+      start = function () { WK.sprichEn("Say it!"); };
+    } else if (art === "find") {
+      var satz = WK.finde(x);
+      WK.antippbar(titel, satz, "en-GB");
+      mitte.appendChild(bild(x));
+      daumen = knopf("👍", "wk-daumen", "Done");
+      daumen.addEventListener("click", function () { geschafft(null); });
+      sprechen = function () {
+        var t = [WK.en(satz)];
+        if (e.deHilfe === "immer") t.push(WK.de(x.deSprache || x.de));
+        WK.sprichFolge(t, hoeren);
+      };
+      start = sprechen;
+    } else if (art === "read") {
+      WK.antippbar(titel, "Which word?", "en-GB");
+      var r = mk("div", "wk-lesen");
+      r.appendChild(bild(x));
+      r.appendChild(wahlKarten(false));
+      mitte.appendChild(r);
+      sprechen = function () { WK.sprichEn("Which word?", hoeren); };
+      start = sprechen;
+    }
+
+    if (daumen) leiste.appendChild(daumen);
+    leiste.appendChild(hoeren);
+    var dk = deKnopf(deText);
+    if (dk) leiste.appendChild(dk);
+    leiste.appendChild(weiter);
+    setTimeout(start, 350);
+
+    return {
+      element: box,
+      art: art,
+      // 8. Hauptaktion (Leertaste / Enter / Taster)
+      hauptaktion: function () {
+        if (!weiter.hidden) weiter.click();
+        else if (daumen && !daumen.hidden) daumen.click();
+        else sprechen();
+      }
+    };
+  };
+
+  // ---------- Eigene Bilder: Symbolsätze, nur lokal in IndexedDB ----------
+  WK.saetze = function () { return lesen("symbolsaetze", "saetze"); };
+  WK.alleBilder = function () { return lesen("symbolsaetze", "bilder"); };
+  WK.satzAnlegen = function (name) {
+    var id = "satz-" + Date.now().toString(36) + Math.floor(Math.random() * 1000);
+    return dbAktion("symbolsaetze", ["saetze"], function (tx) {
+      tx.objectStore("saetze").put({ id: id, name: String(name).slice(0, 40) });
+    }).then(function (ok) { return ok ? id : null; });
+  };
+  WK.satzLoeschen = function (id) {
+    return WK.alleBilder().then(function (liste) {
+      return dbAktion("symbolsaetze", ["saetze", "bilder"], function (tx) {
+        tx.objectStore("saetze").delete(id);
+        liste.forEach(function (b) { if (b.satz === id) tx.objectStore("bilder").delete(b.key); });
+      });
+    });
+  };
+  WK.bildSetzen = function (satz, begriff, daten) {
+    if (!gueltigesBild(daten)) return Promise.resolve(false);
+    return dbAktion("symbolsaetze", ["bilder"], function (tx) {
+      tx.objectStore("bilder").put({ key: satz + "|" + begriff, satz: satz, begriff: begriff, daten: daten });
+    });
+  };
+  WK.bildEntfernen = function (satz, begriff) {
+    return dbAktion("symbolsaetze", ["bilder"], function (tx) {
+      tx.objectStore("bilder").delete(satz + "|" + begriff);
+    });
+  };
+  // Bild vom Gerät lesen (PNG/JPG werden auf höchstens 600 px verkleinert)
+  WK.dateiLesen = function (datei) {
+    return new Promise(function (fertig) {
+      try {
+        var typ = datei.type;
+        if (!/^image\/(png|jpeg|svg\+xml)$/.test(typ)) return fertig(null);
+        var fr = new FileReader();
+        fr.onerror = function () { fertig(null); };
+        fr.onload = function () {
+          var url = fr.result;
+          if (typ === "image/svg+xml") return fertig(url.length < 1500000 ? url : null);
+          var img = new Image();
+          img.onerror = function () { fertig(null); };
+          img.onload = function () {
+            try {
+              var f = Math.min(1, 600 / Math.max(img.width, img.height));
+              var c = document.createElement("canvas");
+              c.width = Math.max(1, Math.round(img.width * f));
+              c.height = Math.max(1, Math.round(img.height * f));
+              c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+              fertig(typ === "image/png" ? c.toDataURL("image/png") : c.toDataURL("image/jpeg", 0.9));
+            } catch (e) { fertig(null); }
+          };
+          img.src = url;
+        };
+        fr.readAsDataURL(datei);
+      } catch (e) { fertig(null); }
+    });
+  };
+  // Symbolpaket: alle eigenen Bilder in EINER Datei
+  WK.paketErstellen = function () {
+    return Promise.all([WK.saetze(), WK.alleBilder()]).then(function (r) {
+      return {
+        art: "symbolpaket", version: 1, erstellt: new Date().toISOString().slice(0, 10),
+        saetze: r[0].map(function (s) {
+          return {
+            id: s.id, name: s.name,
+            bilder: r[1].filter(function (b) { return b.satz === s.id; })
+              .map(function (b) { return { begriff: b.begriff, daten: b.daten }; })
+          };
+        })
+      };
+    });
+  };
+  WK.paketSpeichern = function () {
+    return WK.paketErstellen().then(function (p) {
+      var blob = new Blob([JSON.stringify(p)], { type: "application/json" });
+      var a = mk("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "symbolpaket-" + p.erstellt + ".json";
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+      return p;
+    });
+  };
+  WK.paketLaden = function (datei) {
+    return datei.text().then(function (t) { return JSON.parse(t); }).then(function (p) {
+      if (!p || p.art !== "symbolpaket" || !Array.isArray(p.saetze)) return -1;
+      var anzahl = 0;
+      return dbAktion("symbolsaetze", ["saetze", "bilder"], function (tx) {
+        p.saetze.forEach(function (s) {
+          if (!s || !s.id) return;
+          var id = String(s.id).slice(0, 60);
+          tx.objectStore("saetze").put({ id: id, name: String(s.name || "Symbolsatz").slice(0, 40) });
+          (s.bilder || []).forEach(function (b) {
+            if (b && b.begriff && gueltigesBild(b.daten)) {
+              tx.objectStore("bilder").put({ key: id + "|" + b.begriff, satz: id, begriff: String(b.begriff), daten: b.daten });
+              anzahl++;
+            }
+          });
+        });
+      }).then(function (ok) { return ok ? anzahl : -1; });
+    }).catch(function () { return -1; });
+  };
+
+  // Bereich "Eigene Bilder" für das Zahnrad-Menü (Deutsch)
+  WK.bilderBereich = function (ziel, woerter, nachAenderung) {
+    function geaendert() { if (nachAenderung) nachAenderung(); }
+    function zeichnen() {
+      return WK.saetze().then(function (saetze) {
+        ziel.textContent = "";
+        var aktiv = WK.aktiverSatz();
+        if (aktiv && !saetze.some(function (s) { return s.id === aktiv; })) { aktiv = ""; WK.aktiverSatz(""); }
+
+        ziel.appendChild(mk("p", "e-hilfe", "Symbolsatz wählen. Eigene Bilder bleiben nur auf diesem Gerät."));
+        var reihe = mk("div", "e-reihe");
+        [{ id: "", name: "Standard" }].concat(saetze).forEach(function (s) {
+          var b = knopf(s.name, "e-satz");
+          b.setAttribute("aria-pressed", s.id === aktiv ? "true" : "false");
+          b.addEventListener("click", function () {
+            WK.aktiverSatz(s.id);
+            WK.bilderLaden().then(zeichnen).then(geaendert);
+          });
+          reihe.appendChild(b);
+        });
+        ziel.appendChild(reihe);
+
+        var neu = mk("div", "e-reihe");
+        neu.style.marginTop = "16px";
+        var inp = mk("input", "e-eingabe");
+        inp.type = "text"; inp.maxLength = 40;
+        inp.placeholder = "Name, z. B. „Fotos Klasse“";
+        inp.setAttribute("aria-label", "Name des neuen Symbolsatzes");
+        var anl = knopf("➕ Neuer Symbolsatz", "e-klein");
+        anl.addEventListener("click", function () {
+          var n = inp.value.trim();
+          if (!n) { inp.focus(); return; }
+          WK.satzAnlegen(n).then(function (id) {
+            if (id) WK.aktiverSatz(id);
+            return WK.bilderLaden();
+          }).then(zeichnen).then(geaendert);
+        });
+        neu.appendChild(inp); neu.appendChild(anl);
+        ziel.appendChild(neu);
+        ziel.appendChild(mk("p", "e-hilfe", "Bitte keine Namen von Schülerinnen und Schülern als Namen verwenden."));
+
+        if (aktiv) {
+          var loe = knopf("🗑️ Diesen Symbolsatz löschen", "e-klein");
+          loe.addEventListener("click", function () {
+            if (!window.confirm("Diesen Symbolsatz mit allen eigenen Bildern löschen?")) return;
+            WK.satzLoeschen(aktiv).then(function () { WK.aktiverSatz(""); return WK.bilderLaden(); })
+              .then(zeichnen).then(geaendert);
+          });
+          ziel.appendChild(loe);
+          var liste = mk("div", "e-bilderliste");
+          woerter.forEach(function (x) {
+            var z = mk("div", "e-bildzeile");
+            var vorschau = mk("span", "e-vorschau");
+            vorschau.appendChild(WK.symbolElement(x));
+            z.appendChild(vorschau);
+            z.appendChild(mk("span", "e-bildname", x.en + " – " + x.de));
+            var datei = mk("input");
+            datei.type = "file";
+            datei.accept = "image/png,image/jpeg,image/svg+xml,.png,.jpg,.jpeg,.svg";
+            datei.hidden = true;
+            var wahl = knopf("🖼️ Eigenes Bild", "e-klein");
+            wahl.addEventListener("click", function () { datei.click(); });
+            datei.addEventListener("change", function () {
+              var f = datei.files && datei.files[0];
+              if (!f) return;
+              WK.dateiLesen(f).then(function (d) {
+                if (!d) { window.alert("Dieses Bild geht leider nicht. Bitte PNG, JPG oder SVG wählen."); return; }
+                return WK.bildSetzen(aktiv, x.begriff, d).then(WK.bilderLaden).then(zeichnen).then(geaendert);
+              });
+            });
+            z.appendChild(wahl); z.appendChild(datei);
+            if (WK.hatEigenesBild(x)) {
+              var weg = knopf("↩️ Standard", "e-klein");
+              weg.addEventListener("click", function () {
+                WK.bildEntfernen(aktiv, x.begriff).then(WK.bilderLaden).then(zeichnen).then(geaendert);
+              });
+              z.appendChild(weg);
+            }
+            liste.appendChild(z);
+          });
+          ziel.appendChild(liste);
+        } else {
+          ziel.appendChild(mk("p", "e-hilfe", "Für eigene Bilder zuerst einen Symbolsatz anlegen oder wählen."));
+        }
+
+        var paket = mk("div", "e-reihe");
+        paket.style.marginTop = "16px";
+        var sp = knopf("💾 Symbolpaket speichern", "e-klein");
+        sp.addEventListener("click", function () { WK.paketSpeichern(); });
+        var ldDatei = mk("input");
+        ldDatei.type = "file"; ldDatei.accept = "application/json,.json"; ldDatei.hidden = true;
+        var ld = knopf("📂 Symbolpaket laden", "e-klein");
+        var meldung = mk("p", "e-hilfe");
+        meldung.setAttribute("aria-live", "polite");
+        ld.addEventListener("click", function () { ldDatei.click(); });
+        ldDatei.addEventListener("change", function () {
+          var f = ldDatei.files && ldDatei.files[0];
+          if (!f) return;
+          WK.paketLaden(f).then(function (n) {
+            if (n < 0) { meldung.textContent = "Diese Datei ist kein Symbolpaket."; return; }
+            WK.bilderLaden().then(zeichnen).then(function () {
+              geaendert();
+              ziel.appendChild(mk("p", "e-hilfe", "Symbolpaket geladen: " + n + " Bilder."));
+            });
+          });
+        });
+        paket.appendChild(sp); paket.appendChild(ld); paket.appendChild(ldDatei);
+        ziel.appendChild(paket);
+        ziel.appendChild(meldung);
+      });
+    }
+    return zeichnen();
+  };
+
+  // ---------- Aussehen des Bausteins ----------
+  var css = [
+    ".wk-knopf{min-width:80px;min-height:80px;font:inherit;font-size:32px;border:3px solid #2B2F36;border-radius:16px;background:#fff;color:#1f2a33;cursor:pointer;padding:8px 20px;display:inline-flex;align-items:center;justify-content:center;gap:12px;touch-action:manipulation}",
+    ".wk-knopf:focus-visible{outline:5px solid #2a6f97;outline-offset:3px}",
+    ".wk-knopf:disabled{cursor:default}",
+    ".wk-aufgabe{display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;height:100%;padding:8px 16px 16px;box-sizing:border-box}",
+    ".wk-satz{margin:0;font-size:48px;font-weight:700;text-align:center;min-height:62px}",
+    ".wk-wort{cursor:pointer;border-radius:8px;padding:0 4px}",
+    ".wk-spricht{outline:4px solid #3C82D8;outline-offset:2px}",
+    ".wk-mitte{flex:1 1 auto;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;gap:32px}",
+    ".wk-bild{width:min(44vh,40vw);height:min(44vh,40vw);background:#fff;border:3px solid #c9d3da;border-radius:24px;padding:16px;box-sizing:border-box;display:flex;flex:0 0 auto}",
+    ".wk-symbol{display:flex;align-items:center;justify-content:center;width:100%;height:100%;container-type:size;overflow:hidden}",
+    ".wk-symbol img,.wk-symbol>svg{width:100%;height:100%;object-fit:contain;display:block}",
+    ".wk-emoji{font-size:48px;font-size:76cqmin;line-height:1;font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif}",
+    ".wk-zahl{display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%;gap:4cqh}",
+    ".wk-ziffer{font-size:40px;font-size:56cqh;font-weight:800;line-height:1;color:#2B2F36}",
+    ".wk-punkte{width:90cqw;max-height:32cqh;height:auto}",
+    ".wk-wahl{display:flex;gap:24px;justify-content:center;align-items:center}",
+    ".wk-karte{width:min(36vh,21vw);height:min(36vh,21vw);padding:14px;border-radius:24px;background:#fff;border:3px solid #c9d3da;flex:0 0 auto}",
+    ".wk-lesen{display:flex;gap:40px;align-items:center;justify-content:center}",
+    ".wk-wahl-woerter{flex-direction:column;gap:16px}",
+    ".wk-wortkarte{font-size:40px;font-weight:700;min-width:260px;min-height:88px;background:#fff}",
+    ".wk-grau{background:#e4e7ea !important;opacity:.45;filter:grayscale(1)}",
+    ".wk-hinweis{box-shadow:0 0 0 12px #3C82D8}",
+    ".wk-richtig{box-shadow:0 0 0 10px #F2C230;border-color:#2B2F36}",
+    ".wk-rueck{min-height:84px;display:flex;align-items:center;justify-content:center;gap:16px;font-size:40px;font-weight:700}",
+    ".wk-stern{width:80px;height:80px;display:inline-block;animation:wk-ein .45s ease-out both}",
+    ".wk-stern svg{width:100%;height:100%}",
+    "@keyframes wk-ein{from{opacity:0}to{opacity:1}}",
+    "@media (prefers-reduced-motion:reduce){.wk-stern{animation:none}}",
+    ".wk-leiste{display:flex;gap:24px;align-items:center;justify-content:center;flex-wrap:wrap}",
+    ".wk-weiter{background:#DCEBFA;font-weight:700;min-width:200px}",
+    ".wk-daumen{font-size:56px;min-width:150px;min-height:110px;background:#FBF0CC}",
+    ".wk-hoeren{font-size:44px}",
+    ".wk-art-listen .wk-hoeren{font-size:60px;min-width:150px;min-height:110px}",
+    ".wk-de{font-weight:800;font-size:28px}",
+    ".wk-janein{display:flex;align-items:center;gap:40px}",
+    ".wk-ja,.wk-nein{flex-direction:column;min-width:170px;min-height:170px;font-size:36px;font-weight:700;gap:4px}",
+    ".wk-jn-symbol{font-size:64px;line-height:1}",
+    ".wk-ja{background:#DCEBFA}.wk-nein{background:#FBF0CC}",
+    ".wk-lehrkraft-tasten{display:flex;gap:24px}",
+    ".wk-lehrkraft .wk-ja,.wk-lehrkraft .wk-nein{flex-direction:row;min-width:120px;min-height:80px;font-size:28px}",
+    ".wk-lehrkraft .wk-jn-symbol{font-size:32px}",
+    ".e-eingabe{font:inherit;font-size:24px;min-height:80px;padding:8px 16px;border:3px solid #c9d3da;border-radius:16px;min-width:320px}",
+    ".e-bilderliste{display:flex;flex-direction:column;gap:12px;margin-top:16px}",
+    ".e-bildzeile{display:flex;align-items:center;gap:16px;flex-wrap:wrap}",
+    ".e-vorschau{width:72px;height:72px;display:inline-flex;border:2px solid #c9d3da;border-radius:12px;padding:4px;background:#fff}",
+    ".e-bildname{min-width:260px}"
+  ].join("\n");
+  try {
+    var st = document.createElement("style");
+    st.textContent = css;
+    document.head.appendChild(st);
+  } catch (e) {}
+})();
+// === ENDE WORTKISTEN-BAUSTEIN v1 ===
+</script>
+
+<script>
+(function () {
+  "use strict";
+  // ===== Einstellungen =====
+  var SCHLUESSEL = "englishwords.brettspiel.einstellungen";
+  var STANDARD = {
+    kisten: ["animals"], laenge: 20, dichte: "mittel", sterne: false, figuren: 1,
+    wuerfel: 3, echt: false, mitzaehlen: true, selbst: false,
+    art: "look", karten: 3, spielende: "alle",
+    ton: true, vorlesen: true, tempo: "normal", deHilfe: "antippen", deRueckmeldung: false,
+    seitenTauschen: false, eigenesJaNein: false
+  };
+  var e = {};
+  for (var k in STANDARD) e[k] = STANDARD[k];
+  try {
+    var gespeichert = JSON.parse(localStorage.getItem(SCHLUESSEL) || "{}");
+    for (var g in gespeichert) {
+      if (g in STANDARD && typeof gespeichert[g] === typeof STANDARD[g]) e[g] = gespeichert[g];
+    }
+  } catch (err) {}
+  if (!Array.isArray(e.kisten) || !e.kisten.length) e.kisten = STANDARD.kisten.slice();
+  if ([12, 20, 30].indexOf(e.laenge) < 0) e.laenge = 20;
+  if ([1, 2, 3, 4].indexOf(e.figuren) < 0) e.figuren = 1;
+  if (e.wuerfel !== 3 && e.wuerfel !== 6) e.wuerfel = 3;
+  function speichern() { try { localStorage.setItem(SCHLUESSEL, JSON.stringify(e)); } catch (err) {} }
+  WK.e = e;
+
+  var mk = WK.mk, knopf = WK.knopf;
+  function $(id) { return document.getElementById(id); }
+  var brett = $("brett"), wegSvg = $("weg");
+  var aufgabeEl = $("aufgabe"), rueckfrageEl = $("rueckfrage"), endeEl = $("ende");
+  var einstEl = $("einstellungen"), dialog = $("dialog");
+  var rollBtn = $("rollBtn"), augenEl = $("augenKnoepfe"), wuerfelEl = $("wuerfel");
+  var reduziert = false;
+  try { reduziert = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (err) {}
+  var alleKisten = WK.startKisten();
+  $("endeStern").innerHTML = WK.STERN;
+
+  // ===== Figuren: Farbe UND Form =====
+  var FIGUREN = [
+    { id: "circle", name: "Red circle", farbe: "#D62828",
+      form: '<circle cx="50" cy="50" r="40"/>' },
+    { id: "triangle", name: "Blue triangle", farbe: "#1F6FD1",
+      form: '<path d="M50 10L92 88H8Z"/>' },
+    { id: "square", name: "Green square", farbe: "#2E9E4F",
+      form: '<rect x="12" y="12" width="76" height="76" rx="6"/>' },
+    { id: "star", name: "Yellow star", farbe: "#F2C230",
+      form: '<path d="M50 6L62 36L94 38L69 58L77 91L50 73L23 91L31 58L6 38L38 36Z"/>' }
+  ];
+  function figurSvg(f) {
+    return '<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="' + f.farbe +
+      '" stroke="#2B2F36" stroke-width="6" stroke-linejoin="round">' + f.form + '</g></svg>';
+  }
+
+  // ===== Würfel-Bild =====
+  var AUGEN = {
+    1: [[50, 50]], 2: [[28, 28], [72, 72]], 3: [[26, 26], [50, 50], [74, 74]],
+    4: [[28, 28], [72, 28], [28, 72], [72, 72]],
+    5: [[27, 27], [73, 27], [50, 50], [27, 73], [73, 73]],
+    6: [[28, 24], [72, 24], [28, 50], [72, 50], [28, 76], [72, 76]]
+  };
+  function wuerfelSvg(n) {
+    var s = '<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="5" y="5" width="90" height="90" rx="18" fill="#fff" stroke="#2B2F36" stroke-width="5"/>';
+    (AUGEN[n] || []).forEach(function (p) { s += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="9" fill="#2B2F36"/>'; });
+    return s + "</svg>";
+  }
+  var ZAHLEN = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+  function gross(t) { return t.charAt(0).toUpperCase() + t.slice(1); }
+
+  // ===== Wörter =====
+  function gewaehlteKisten() {
+    var l = alleKisten.filter(function (k) { return e.kisten.indexOf(k.id) >= 0; });
+    return l.length ? l : [alleKisten[0]];
+  }
+  function pool() { return WK.woerterAus(gewaehlteKisten()); }
+  // Ein Wort kommt erst wieder dran, wenn alle Wörter der Kiste einmal dran waren.
+  var gefragt = {}, letzteId = null;
+  function nochFrei(x) { return x && !gefragt[x.id] && x.id !== letzteId; }
+  function naechstesFreies() {
+    var p = pool();
+    var frei = p.filter(nochFrei);
+    if (!frei.length) frei = p.filter(function (x) { return x.id !== letzteId; });
+    if (!frei.length) frei = p;
+    return frei.length ? frei[Math.floor(Math.random() * frei.length)] : null;
+  }
+  function wortErledigt(x) {
+    gefragt[x.id] = true;
+    letzteId = x.id;
+    if (pool().every(function (y) { return gefragt[y.id]; })) gefragt = {};
+  }
+
+  // ===== Spielzustand =====
+  // felder[0] = Start, felder[laenge + 1] = Ziel. Dazwischen die Wegfelder.
+  var felder = [], figuren = [], dran = 0, phase = "wuerfeln", rest = 0, ctrl = null, zeitgeber = [];
+  var testWuerfe = [];
+  function spaeter(f, ms) { var t = setTimeout(f, ms); zeitgeber.push(t); return t; }
+  function alleZeitgeberStopp() { zeitgeber.forEach(clearTimeout); zeitgeber = []; }
+  function zielNr() { return felder.length - 1; }
+
+  function baueFelder() {
+    var n = e.laenge, woerter = pool();
+    var neu = [{ art: "start" }];
+    var ohneWort = [];
+    for (var i = 1; i <= n; i++) {
+      var wort = e.dichte === "alle" || (e.dichte === "mittel" ? i % 2 === 0 : i % 3 === 0);
+      if (wort && e.sterne && e.dichte === "alle" && i % 6 === 4) wort = false;
+      neu.push({ art: wort ? "wort" : "leer" });
+      if (!wort) ohneWort.push(i);
+    }
+    if (e.sterne) {
+      // Jedes 3. Feld ohne Wort wird ein Sternfeld ("Roll again!")
+      ohneWort.forEach(function (i, j) { if (j % 3 === 1 && i < n) neu[i].art = "stern"; });
+    }
+    neu.push({ art: "ziel" });
+    // Wörter entlang des Weges: erst alle Wörter einmal, dann wieder von vorn
+    var reihe = [];
+    neu.forEach(function (f) {
+      if (f.art !== "wort") return;
+      if (!reihe.length) reihe = WK.mischen(woerter);
+      f.wort = reihe.shift() || null;
+      if (!f.wort) f.art = "leer";
+    });
+    felder = neu;
+  }
+  function neueFiguren() {
+    figuren = [];
+    for (var i = 0; i < e.figuren; i++) figuren.push({ typ: FIGUREN[i], pos: 0, fertig: false });
+    dran = 0;
+  }
+  function neuesSpiel(gleicherPlan) {
+    alleZeitgeberStopp();
+    WK.stopp();
+    if (!gleicherPlan || !felder.length) baueFelder();
+    gefragt = {}; letzteId = null;
+    neueFiguren();
+    endeEl.hidden = rueckfrageEl.hidden = aufgabeEl.hidden = true;
+    aufgabeEl.textContent = ""; ctrl = null;
+    zeichneBrett();
+    $("wurfZahl").textContent = "";
+    $("hinweisZeile").textContent = "";
+    wuerfelEl.innerHTML = wuerfelSvg(e.wuerfel === 3 ? 3 : 6);
+    zugBeginnt(true);
+  }
+
+  // ===== Spielplan zeichnen (Schlangenweg) =====
+  var lage = []; // Mittelpunkte und Größe der Felder in px
+  var feldGroesse = 80;
+  function berechneLage() {
+    var w = brett.clientWidth, h = brett.clientHeight, anzahl = felder.length;
+    var rand = 12, beste = null;
+    for (var sp = 3; sp <= anzahl; sp++) {
+      var zeilen = Math.ceil(anzahl / sp);
+      var zb = (w - 2 * rand) / sp, zh = (h - 2 * rand) / zeilen;
+      var d = Math.min(zb, zh) * 0.84;
+      // etwas Abstand zwischen den Feldern lassen, sonst wirkt es gedrängt
+      var wert = Math.min(d, Math.min(zb, zh) - 16);
+      if (!beste || wert > beste.wert + 0.5) beste = { sp: sp, zeilen: zeilen, zb: zb, zh: zh, wert: wert };
+    }
+    feldGroesse = Math.max(60, Math.floor(Math.min(beste.wert, 190)));
+    var welle = Math.max(0, Math.min((beste.zh - feldGroesse) / 2 - 6, beste.zh * 0.18));
+    lage = [];
+    for (var i = 0; i < anzahl; i++) {
+      var z = Math.floor(i / beste.sp), s = i % beste.sp;
+      if (z % 2 === 1) s = beste.sp - 1 - s;
+      var x = rand + beste.zb * (s + 0.5);
+      var y = rand + beste.zh * (z + 0.5);
+      // sanfte Welle innerhalb einer Zeile
+      if (beste.sp > 2) y += welle * Math.sin((s / (beste.sp - 1)) * Math.PI * 2) * (z % 2 === 0 ? 1 : -1);
+      // nicht ganz gefüllte letzte Zeile: Felder etwas weiter auseinander ist nicht nötig
+      lage.push({ x: x, y: y });
+    }
+    // Ganze Schlange senkrecht mittig, wenn Platz bleibt
+    var hoehe = beste.zeilen * beste.zh;
+    var versatz = Math.max(0, (h - 2 * rand - hoehe) / 2);
+    lage.forEach(function (p) { p.y += versatz; });
+  }
+  function wegPfad() {
+    if (lage.length < 2) return "";
+    var p = lage, d = "M" + p[0].x.toFixed(1) + " " + p[0].y.toFixed(1);
+    for (var i = 0; i < p.length - 1; i++) {
+      var p0 = p[i - 1] || p[i], p1 = p[i], p2 = p[i + 1], p3 = p[i + 2] || p2;
+      var c1x = p1.x + (p2.x - p0.x) / 6, c1y = p1.y + (p2.y - p0.y) / 6;
+      var c2x = p2.x - (p3.x - p1.x) / 6, c2y = p2.y - (p3.y - p1.y) / 6;
+      d += " C" + c1x.toFixed(1) + " " + c1y.toFixed(1) + " " + c2x.toFixed(1) + " " + c2y.toFixed(1) + " " + p2.x.toFixed(1) + " " + p2.y.toFixed(1);
+    }
+    return d;
+  }
+  function zeichneBrett() {
+    Array.prototype.slice.call(brett.querySelectorAll(".feld, .figur")).forEach(function (x) { x.remove(); });
+    berechneLage();
+    wegSvg.setAttribute("viewBox", "0 0 " + brett.clientWidth + " " + brett.clientHeight);
+    var dick = Math.round(feldGroesse * 0.42);
+    wegSvg.innerHTML = '<path d="' + wegPfad() + '" fill="none" stroke="#D8E6CF" stroke-width="' + dick +
+      '" stroke-linecap="round" stroke-linejoin="round"/>';
+    felder.forEach(function (f, i) {
+      var b = mk("button", "feld");
+      b.type = "button";
+      b.setAttribute("data-nr", String(i));
+      b.setAttribute("data-art", f.art);
+      if (f.art === "start") {
+        b.classList.add("start");
+        b.appendChild(mk("span", "feld-emoji", "🏠"));
+        b.appendChild(mk("span", "feld-name", "Start"));
+        b.setAttribute("aria-label", "Start");
+      } else if (f.art === "ziel") {
+        b.classList.add("ziel");
+        b.appendChild(mk("span", "feld-emoji", "🎁"));
+        b.appendChild(mk("span", "feld-name", "Finish"));
+        b.setAttribute("aria-label", "Finish");
+      } else if (f.art === "stern") {
+        b.classList.add("stern");
+        b.innerHTML = WK.STERN;
+        b.setAttribute("aria-label", "Roll again!");
+      } else if (f.art === "wort") {
+        b.classList.add("wortfeld");
+        b.appendChild(WK.symbolElement(f.wort));
+        b.setAttribute("aria-label", f.wort.en);
+        b.setAttribute("data-wort", f.wort.id);
+      } else {
+        b.setAttribute("aria-label", String(i));
+      }
+      var p = lage[i];
+      b.style.width = b.style.height = feldGroesse + "px";
+      b.style.left = (p.x - feldGroesse / 2) + "px";
+      b.style.top = (p.y - feldGroesse / 2) + "px";
+      b.style.fontSize = Math.round(feldGroesse * 0.42) + "px";
+      var innen = f.art === "stern" ? 0.2 : f.art === "wort" ? 0.15 : 0.05;
+      b.style.padding = Math.round(feldGroesse * innen) + "px";
+      b.addEventListener("click", function () { feldGetippt(i, b); });
+      brett.appendChild(b);
+    });
+    figuren.forEach(function (f, i) {
+      var el = mk("div", "figur");
+      el.innerHTML = figurSvg(f.typ);
+      el.setAttribute("data-figur", f.typ.id);
+      f.el = el;
+      brett.appendChild(el);
+    });
+    stelleFiguren(false);
+    markiereNaechstes();
+  }
+  function feldEl(i) { return brett.querySelector('.feld[data-nr="' + i + '"]'); }
+  // Figuren auf ihre Felder setzen; mehrere auf einem Feld stehen nebeneinander
+  function stelleFiguren(mitHopp, wer) {
+    var gruppen = {};
+    figuren.forEach(function (f, i) { (gruppen[f.pos] = gruppen[f.pos] || []).push(i); });
+    figuren.forEach(function (f, i) {
+      var liste = gruppen[f.pos], anzahl = liste.length, k = liste.indexOf(i);
+      var gr = anzahl === 1 ? feldGroesse * 0.62 : feldGroesse * 0.46;
+      var p = lage[f.pos], dx = 0, dy = 0;
+      if (anzahl > 1) {
+        var ecken = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
+        dx = ecken[k][0] * feldGroesse * 0.24; dy = ecken[k][1] * feldGroesse * 0.24;
+      }
+      f.el.style.width = f.el.style.height = gr + "px";
+      f.el.style.left = (p.x + dx - gr / 2) + "px";
+      f.el.style.top = (p.y + dy - gr / 2) + "px";
+      f.el.classList.toggle("aktiv", i === dran);
+      f.el.setAttribute("data-pos", String(f.pos));
+      if (mitHopp && i === wer && !reduziert) {
+        f.el.classList.remove("hopp");
+        void f.el.offsetWidth;
+        f.el.classList.add("hopp");
+      }
+    });
+  }
+  var groessenTimer = null;
+  window.addEventListener("resize", function () {
+    clearTimeout(groessenTimer);
+    groessenTimer = setTimeout(function () { if (felder.length) zeichneBrett(); }, 150);
+  });
+
+  // ===== Wer ist dran? =====
+  function zeigeDran() {
+    var f = figuren[dran];
+    $("dranFigur").innerHTML = f ? figurSvg(f.typ) : "";
+    var t = figuren.length === 1 ? "Let's play together!" : f.typ.name + ", it's your turn!";
+    WK.antippbar($("titel"), t, "en-GB");
+    return t;
+  }
+  function zugBeginnt(ansagen) {
+    phase = "wuerfeln";
+    rest = 0;
+    var t = zeigeDran();
+    stelleFiguren(false);
+    markiereNaechstes();
+    steuerung();
+    if (ansagen && (figuren.length > 1 || ansagen === true)) WK.sprichEn(t, $("titel"));
+    fokus();
+  }
+  function fokus() {
+    try {
+      if (phase === "wuerfeln") {
+        if (e.echt) { var a = augenEl.querySelector("button"); if (a) a.focus({ preventScroll: true }); }
+        else rollBtn.focus({ preventScroll: true });
+      }
+    } catch (err) {}
+  }
+  function naechsteFigur() {
+    if (figuren.every(function (f) { return f.fertig; })) { zeigeEnde(); return; }
+    var i = dran;
+    do { i = (i + 1) % figuren.length; } while (figuren[i].fertig);
+    dran = i;
+    zugBeginnt(figuren.length > 1 ? "mehrere" : false);
+  }
+  function steuerung() {
+    var kannWuerfeln = phase === "wuerfeln";
+    rollBtn.hidden = e.echt;
+    $("echtText").hidden = !e.echt;
+    augenEl.hidden = !e.echt;
+    rollBtn.disabled = !kannWuerfeln;
+    Array.prototype.forEach.call(augenEl.children, function (b) { b.disabled = !kannWuerfeln; });
+  }
+  function baueAugenKnoepfe() {
+    augenEl.textContent = "";
+    for (var n = 1; n <= 6; n++) {
+      (function (n) {
+        var b = knopf("", "auge", ZAHLEN[n]);
+        b.innerHTML = wuerfelSvg(n);
+        b.setAttribute("data-augen", String(n));
+        b.addEventListener("click", function () { if (phase === "wuerfeln") gewuerfelt(n); });
+        augenEl.appendChild(b);
+      })(n);
+    }
+  }
+
+  // ===== Würfeln =====
+  function wuerfeln() {
+    if (phase !== "wuerfeln" || e.echt || offen()) return;
+    phase = "rollt";
+    steuerung();
+    $("wurfZahl").textContent = "";
+    $("hinweisZeile").textContent = "";
+    var max = e.wuerfel === 6 ? 6 : 3;
+    var n = testWuerfe.length ? Math.max(1, Math.min(6, testWuerfe.shift())) : 1 + Math.floor(Math.random() * max);
+    wuerfelEl.classList.add("rollt");
+    var schritte = reduziert ? 0 : 4, letzte = 0;
+    for (var s = 0; s < schritte; s++) {
+      spaeter(function () {
+        var z;
+        do { z = 1 + Math.floor(Math.random() * max); } while (max > 1 && z === letzte);
+        letzte = z;
+        wuerfelEl.innerHTML = wuerfelSvg(z);
+      }, s * 250);
+    }
+    spaeter(function () {
+      wuerfelEl.classList.remove("rollt");
+      gewuerfelt(n);
+    }, 1000);
+  }
+  rollBtn.addEventListener("click", wuerfeln);
+
+  function gewuerfelt(n) {
+    phase = "zieht";
+    steuerung();
+    wuerfelEl.innerHTML = wuerfelSvg(n);
+    wuerfelEl.setAttribute("data-augen", String(n));
+    var wort = gross(ZAHLEN[n]) + "!";
+    $("wurfZahl").textContent = "";
+    var z = mk("span", "", n + " ");
+    $("wurfZahl").appendChild(z);
+    var w = mk("span", "");
+    WK.antippbar(w, wort, "en-GB");
+    $("wurfZahl").appendChild(w);
+    WK.sprichEn(wort);
+    var f = figuren[dran];
+    rest = Math.min(n, zielNr() - f.pos); // über das Ziel hinaus: einfach ins Ziel
+    spaeter(function () {
+      if (e.selbst) { phase = "selbst"; zaehler = 0; markiereNaechstes(); }
+      else { zaehler = 0; ziehe(); }
+    }, 1100);
+  }
+  var zaehler = 0;
+  function schritt() {
+    var f = figuren[dran];
+    f.pos++;
+    rest--;
+    zaehler++;
+    stelleFiguren(true, dran);
+    if (e.mitzaehlen) WK.sprichEn(ZAHLEN[zaehler] || String(zaehler));
+    else WK.tick();
+  }
+  function ziehe() {
+    if (rest <= 0) { spaeter(landen, 700); return; }
+    schritt();
+    spaeter(ziehe, e.mitzaehlen ? 850 : 650);
+  }
+  function markiereNaechstes() {
+    Array.prototype.forEach.call(brett.querySelectorAll(".feld.naechstes"), function (b) { b.classList.remove("naechstes"); });
+    if (phase !== "selbst" || rest <= 0) return;
+    var b = feldEl(figuren[dran].pos + 1);
+    if (b) b.classList.add("naechstes");
+  }
+  function selbstSchritt() {
+    if (phase !== "selbst" || rest <= 0) return;
+    schritt();
+    if (rest <= 0) { phase = "zieht"; markiereNaechstes(); spaeter(landen, 700); }
+    else markiereNaechstes();
+  }
+  function feldGetippt(i, b) {
+    if (phase === "selbst" && figuren[dran] && i === figuren[dran].pos + 1) { selbstSchritt(); return; }
+    if (phase === "selbst") return; // sanft: nichts passiert, der Rahmen zeigt das richtige Feld
+    var f = felder[i];
+    if (f.art === "wort" && f.wort) WK.sprichWort(f.wort, b);
+    else if (f.art === "start") WK.sprichEn("Start", b);
+    else if (f.art === "ziel") WK.sprichEn("Finish", b);
+    else if (f.art === "stern") WK.sprichEn("Roll again!", b);
+  }
+
+  // ===== Landen =====
+  function landen() {
+    var fig = figuren[dran], feld = felder[fig.pos];
+    if (feld.art === "ziel") { imZiel(fig); return; }
+    if (feld.art === "wort") { zeigeAufgabe(fig.pos); return; }
+    if (feld.art === "stern") {
+      var t = "Roll again!";
+      WK.antippbar($("hinweisZeile"), t, "en-GB");
+      WK.sprichEn(t);
+      phase = "wuerfeln";
+      steuerung();
+      fokus();
+      return;
+    }
+    naechsteFigur();
+  }
+  function imZiel(fig) {
+    fig.fertig = true;
+    var alleDa = figuren.every(function (f) { return f.fertig; });
+    if (figuren.length === 1 || alleDa || e.spielende === "erste") { spaeter(zeigeEnde, 500); return; }
+    var t = e.deRueckmeldung ? "Im Ziel! Super!" : "Finish! Well done!";
+    var lang = e.deRueckmeldung ? "de-DE" : "en-GB";
+    WK.antippbar($("hinweisZeile"), t, lang);
+    WK.weicherTon();
+    WK.sprichFolge([{ text: t, lang: lang }]);
+    spaeter(naechsteFigur, 2200);
+  }
+
+  // ===== Wortfeld: Aufgabe aus dem Baustein =====
+  function zeigeAufgabe(nr) {
+    var feld = felder[nr];
+    var x = feld.wort;
+    if (!nochFrei(x)) {
+      // Schon dran gewesen: ein Wort nehmen, das noch nicht dran war
+      var neu = naechstesFreies();
+      if (neu) { feld.wort = neu; x = neu; zeichneBrett(); }
+    }
+    if (!x) { naechsteFigur(); return; }
+    phase = "aufgabe";
+    steuerung();
+    aufgabeEl.hidden = false;
+    aufgabeEl.setAttribute("data-wort", x.id);
+    ctrl = WK.aufgabe(aufgabeEl, {
+      wort: x, art: e.art, anzahl: e.karten, pool: pool(), reserve: WK.woerterAus(alleKisten),
+      onWeiter: function () {
+        wortErledigt(x);
+        aufgabeEl.hidden = true;
+        aufgabeEl.textContent = "";
+        ctrl = null;
+        naechsteFigur();
+      }
+    });
+  }
+
+  // ===== Ende =====
+  function zeigeEnde() {
+    alleZeitgeberStopp();
+    phase = "ende";
+    steuerung();
+    var t = e.deRueckmeldung ? "Geschafft! Super gemacht, alle zusammen!" : "We did it! Well done, everyone!";
+    var lang = e.deRueckmeldung ? "de-DE" : "en-GB";
+    WK.antippbar($("endeText"), t, lang);
+    var fe = $("endeFiguren");
+    fe.textContent = "";
+    figuren.forEach(function (f) { var s = mk("span", ""); s.innerHTML = figurSvg(f.typ); fe.appendChild(s); });
+    endeEl.hidden = false;
+    WK.weicherTon();
+    WK.sprichFolge([{ text: t, lang: lang }]);
+    $("nochmalBtn").focus({ preventScroll: true });
+  }
+  $("nochmalBtn").addEventListener("click", function () { neuesSpiel(true); });
+  $("neuesSpielBtn").addEventListener("click", function () { neuesSpiel(false); });
+
+  // ===== New game mit Rückfrage =====
+  $("neuBtn").addEventListener("click", function () {
+    if (phase === "aufgabe" || phase === "ende") return;
+    alleZeitgeberStopp();
+    WK.stopp();
+    rueckfrageEl.hidden = false;
+    $("frageNein").focus({ preventScroll: true });
+  });
+  $("frageJa").addEventListener("click", function () { rueckfrageEl.hidden = true; neuesSpiel(false); });
+  $("frageNein").addEventListener("click", function () {
+    rueckfrageEl.hidden = true;
+    // War gerade ein Zug unterwegs, geht es sauber weiter
+    if (phase === "rollt") { phase = "wuerfeln"; wuerfelEl.classList.remove("rollt"); steuerung(); fokus(); }
+    else if (phase === "zieht") { if (rest > 0) ziehe(); else landen(); }
+    else fokus();
+  });
+
+  function offen() { return !aufgabeEl.hidden || !rueckfrageEl.hidden || !endeEl.hidden || !einstEl.hidden; }
+
+  // ===== Tastatur / Taster: Leertaste oder Enter =====
+  document.addEventListener("keydown", function (ev) {
+    if (!einstEl.hidden) { if (ev.key === "Escape") schliesseEinstellungen(); return; }
+    if (ev.key === "Escape" && !rueckfrageEl.hidden) { $("frageNein").click(); return; }
+    if (ev.key !== " " && ev.key !== "Enter") return;
+    var a = document.activeElement;
+    if (a && a !== document.body && (a.tagName === "BUTTON" || a.tagName === "A" || a.tagName === "INPUT" || a.getAttribute("role") === "button")) return;
+    ev.preventDefault();
+    if (!aufgabeEl.hidden && ctrl) ctrl.hauptaktion();
+    else if (!endeEl.hidden) $("nochmalBtn").click();
+    else if (!rueckfrageEl.hidden) return;
+    else if (phase === "selbst") selbstSchritt();
+    else if (phase === "wuerfeln" && !e.echt) wuerfeln();
+  });
+
+  // ===== Vollbild =====
+  var vollKnopf = $("vollbild");
+  var html = document.documentElement;
+  var kannVoll = html.requestFullscreen || html.webkitRequestFullscreen;
+  if (!kannVoll) vollKnopf.hidden = true;
+  vollKnopf.addEventListener("click", function () {
+    try {
+      if (document.fullscreenElement || document.webkitFullscreenElement) {
+        (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      } else {
+        kannVoll.call(html);
+      }
+    } catch (err) {}
+  });
+
+  // ===== Zahnrad: 2 Sekunden halten =====
+  var zahnrad = $("zahnrad");
+  var halteTimer = null;
+  function halteStart(ev) {
+    if (ev && ev.type === "keydown") {
+      if (ev.key !== "Enter" && ev.key !== " ") return;
+      ev.preventDefault();
+      if (ev.repeat) return;
+    }
+    clearTimeout(halteTimer);
+    zahnrad.classList.add("halten");
+    halteTimer = setTimeout(function () { halteEnde(); oeffneEinstellungen(); }, 2000);
+  }
+  function halteEnde() { clearTimeout(halteTimer); halteTimer = null; zahnrad.classList.remove("halten"); }
+  zahnrad.addEventListener("pointerdown", halteStart);
+  zahnrad.addEventListener("keydown", halteStart);
+  ["pointerup", "pointerleave", "pointercancel", "keyup"].forEach(function (t) { zahnrad.addEventListener(t, halteEnde); });
+  zahnrad.addEventListener("contextmenu", function (ev) { ev.preventDefault(); });
+  zahnrad.addEventListener("click", function (ev) { ev.preventDefault(); });
+
+  // ===== Einstellungen (Deutsch) =====
+  function gruppe(titel, hilfe) {
+    var f = mk("fieldset", "e-gruppe");
+    f.appendChild(mk("legend", "", titel));
+    if (hilfe) f.appendChild(mk("p", "e-hilfe", hilfe));
+    var r = mk("div", "e-reihe");
+    f.appendChild(r);
+    dialog.appendChild(f);
+    return r;
+  }
+  function wahl(titel, schluessel, optionen, hilfe, danach) {
+    var r = gruppe(titel, hilfe);
+    r.setAttribute("data-einstellung", schluessel);
+    optionen.forEach(function (o) {
+      var b = knopf(o[1], "e-wahl");
+      if (o[2]) { var m = mk("span", "mini"); m.innerHTML = o[2]; b.appendChild(m); }
+      b.setAttribute("aria-pressed", e[schluessel] === o[0] ? "true" : "false");
+      b.setAttribute("data-wert", String(o[0]));
+      b.addEventListener("click", function () {
+        e[schluessel] = o[0];
+        Array.prototype.forEach.call(r.children, function (c) { c.setAttribute("aria-pressed", "false"); });
+        b.setAttribute("aria-pressed", "true");
+        speichern();
+        if (danach) danach();
+      });
+      r.appendChild(b);
+    });
+    return r;
+  }
+  var bilderZiel = null, vorher = "";
+  function plan() { return JSON.stringify([e.kisten, e.laenge, e.dichte, e.sterne, e.figuren]); }
+  function oeffneEinstellungen() {
+    vorher = plan();
+    WK.stopp();
+    dialog.textContent = "";
+    var kopf = mk("div", "dialog-kopf");
+    var h = mk("h2", "", "Einstellungen");
+    h.id = "eTitel";
+    var fertig = knopf("Fertig ✔", "fertig-knopf");
+    fertig.addEventListener("click", schliesseEinstellungen);
+    kopf.appendChild(h); kopf.appendChild(fertig);
+    dialog.appendChild(kopf);
+
+    if (!WK.hatEnglischeStimme()) dialog.appendChild(mk("p", "e-hinweis", WK.stimmenHinweis()));
+    dialog.appendChild(mk("p", "e-hilfe", "Änderungen an Wortkiste, Weglänge, Wortfeldern, Sternfeldern oder Figuren beginnen ein neues Spiel."));
+
+    var kr = gruppe("Wortkiste", "Mehrere Kisten gehen. Wörter, die in zwei gewählten Kisten vorkommen, werden weggelassen.");
+    alleKisten.forEach(function (kiste) {
+      var b = knopf(kiste.symbol + " " + kiste.nameDe + " (" + kiste.name + ", " + kiste.woerter.length + ")", "e-kiste");
+      b.setAttribute("data-kiste", kiste.id);
+      b.setAttribute("aria-pressed", e.kisten.indexOf(kiste.id) >= 0 ? "true" : "false");
+      b.addEventListener("click", function () {
+        var i = e.kisten.indexOf(kiste.id);
+        if (i >= 0) { if (e.kisten.length > 1) e.kisten.splice(i, 1); }
+        else e.kisten.push(kiste.id);
+        b.setAttribute("aria-pressed", e.kisten.indexOf(kiste.id) >= 0 ? "true" : "false");
+        speichern();
+        if (bilderZiel) WK.bilderBereich(bilderZiel, pool(), function () {});
+      });
+      kr.appendChild(b);
+    });
+
+    wahl("Weglänge", "laenge", [[12, "kurz (12 Felder)"], [20, "mittel (20 Felder)"], [30, "lang (30 Felder)"]],
+      "Felder zwischen Start 🏠 und Ziel 🎁.");
+    wahl("Wortfelder", "dichte", [["wenige", "wenige (jedes 3. Feld)"], ["mittel", "mittel (jedes 2. Feld)"], ["alle", "alle Felder"]]);
+    wahl("Sternfelder „Roll again!“", "sterne", [[false, "aus"], [true, "an"]],
+      "Auf einem Sternfeld darf man gleich noch einmal würfeln. Es gibt keine Felder mit Zurück oder Aussetzen.");
+    var fig = FIGUREN;
+    wahl("Anzahl Figuren", "figuren", [
+      [1, "1 gemeinsame Figur", figurSvg(fig[0])],
+      [2, "2", figurSvg(fig[0]) + figurSvg(fig[1])],
+      [3, "3", figurSvg(fig[0]) + figurSvg(fig[1]) + figurSvg(fig[2])],
+      [4, "4", figurSvg(fig[0]) + figurSvg(fig[1]) + figurSvg(fig[2]) + figurSvg(fig[3])]
+    ], "Voreinstellung: eine gemeinsame Figur, alle würfeln reihum („Let's play together!“). Figuren unterscheiden sich in Farbe und Form.");
+    wahl("Würfelart", "wuerfel", [[3, "1–3 Augen"], [6, "1–6 Augen"]]);
+    wahl("Echter Würfel", "echt", [[false, "aus"], [true, "an"]],
+      "Die Kinder würfeln am Tisch und tippen dann die Augenzahl (1–6) an.");
+    wahl("Mitzählen", "mitzaehlen", [[true, "an"], [false, "aus"]], "Beim Ziehen auf Englisch zählen: „one, two, three“.");
+    wahl("Selbst ziehen", "selbst", [[false, "aus"], [true, "an"]],
+      "Das Kind tippt Feld für Feld selbst an. Ein blauer Rahmen zeigt das nächste Feld. Leertaste geht auch.");
+    wahl("Antwortart auf Wortfeldern", "art", [
+      ["look", "👀 Look and listen – anschauen, hören"],
+      ["listen", "👂 Listen and point – hören, Bild zeigen"],
+      ["yesno", "👍👎 Yes or no – Frage beantworten"],
+      ["say", "🗣️ Say it – Wort sagen"],
+      ["find", "🔎 Find it – im Raum finden"],
+      ["read", "📖 Read – Wort lesen"]
+    ]);
+    wahl("Anzahl Auswahlkarten", "karten", [[2, "2"], [3, "3"], [4, "4"]], "Für „Listen and point“ und „Read“.");
+    wahl("Spielende (bei mehreren Figuren)", "spielende", [
+      ["alle", "wenn alle angekommen sind"], ["erste", "wenn die erste ankommt"]
+    ], "Wer im Ziel ist, wartet dort. Es gibt keine Platzierungen.");
+    wahl("Ton", "ton", [[true, "an"], [false, "aus"]], "Weicher Ton bei richtiger Antwort und am Ende.");
+    wahl("Vorlesen", "vorlesen", [[true, "an"], [false, "aus"]], null, function () { if (!e.vorlesen) WK.stopp(); });
+    wahl("Sprechtempo", "tempo", [["langsam", "langsam"], ["normal", "normal"]]);
+    wahl("Deutsche Hilfe", "deHilfe", [["aus", "aus"], ["antippen", "auf Antippen (Knopf DE)"], ["immer", "immer (cat – Katze)"]]);
+    wahl("Rückmeldungen auf Deutsch", "deRueckmeldung", [[false, "aus"], [true, "an"]], "„Super!“ statt „Great!“");
+    wahl("Yes or no: Seiten tauschen", "seitenTauschen", [[false, "👍 links"], [true, "👍 rechts"]]);
+    wahl("Yes or no: Eigenes Ja/Nein-Zeichen", "eigenesJaNein", [[false, "aus"], [true, "an"]],
+      "Das Kind antwortet mit seinem eigenen Zeichen, die Lehrkraft tippt die Antwort.");
+
+    var bf = mk("fieldset", "e-gruppe");
+    bf.appendChild(mk("legend", "", "Eigene Bilder"));
+    bilderZiel = mk("div", "");
+    bf.appendChild(bilderZiel);
+    dialog.appendChild(bf);
+    WK.bilderBereich(bilderZiel, pool(), function () {});
+
+    einstEl.hidden = false;
+    dialog.scrollTop = 0;
+    fertig.focus({ preventScroll: true });
+  }
+  function schliesseEinstellungen() {
+    speichern();
+    einstEl.hidden = true;
+    bilderZiel = null;
+    WK.bilderLaden().then(function () {
+      if (plan() !== vorher) { neuesSpiel(false); return; }
+      zeichneBrett();
+      steuerung();
+      if (phase === "aufgabe" && ctrl && felder[figuren[dran].pos]) {
+        // Aufgabe mit den neuen Einstellungen neu zeigen
+        zeigeAufgabe(figuren[dran].pos);
+      }
+      fokus();
+    });
+  }
+
+  // ===== Für Tests: Würfel festlegen =====
+  window.brettspiel = {
+    wuerfe: function (liste) { testWuerfe = liste.slice(); },
+    zustand: function () {
+      return {
+        phase: phase, dran: dran, rest: rest,
+        figuren: figuren.map(function (f) { return { id: f.typ.id, pos: f.pos, fertig: f.fertig }; }),
+        felder: felder.map(function (f) { return f.art + (f.wort ? ":" + f.wort.id : ""); }),
+        feldGroesse: feldGroesse, gefragt: Object.keys(gefragt), letzte: letzteId
+      };
+    }
+  };
+
+  // ===== Start =====
+  baueAugenKnoepfe();
+  neuesSpiel(false);
+  WK.ladeSymbole()
+    .then(function () { return WK.alleKisten(); })
+    .then(function (k) {
+      alleKisten = k;
+      // Eigene Kisten und Bilder sind jetzt da. Hat das Spiel schon begonnen, nur neu zeichnen.
+      var unberuehrt = phase === "wuerfeln" && figuren.every(function (f) { return f.pos === 0; });
+      if (unberuehrt) neuesSpiel(false); else zeichneBrett();
+    })
+    .catch(function () {});
+
+  // ===== Offline: kleine Hilfsdatei sw.js im Hauptordner =====
+  try {
+    if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+      navigator.serviceWorker.register("../../sw.js").catch(function () {});
+    }
+  } catch (err) {}
+})();
+</script>
+</body>
+</html>
