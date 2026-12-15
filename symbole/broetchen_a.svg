@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img">
+  <title>Brötchen</title>
+  <g stroke="#2B2F36" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M10 66Q10 28 50 28Q90 28 90 66Q90 74 82 74H18Q10 74 10 66Z" fill="#D9853B"/>
+    <path d="M32 46Q50 38 68 46" fill="none"/>
+  </g>
+</svg>

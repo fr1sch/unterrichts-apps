@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img">
+  <title>Pfeil</title>
+  <g stroke="#2B2F36" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 50H64" fill="none" stroke-width="6"/>
+    <path d="M62 30L88 50L62 70Z" fill="#2B2F36" stroke-width="4"/>
+  </g>
+</svg>

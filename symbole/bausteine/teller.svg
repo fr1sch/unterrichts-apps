@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" role="img">
+  <title>Teller</title>
+  <g fill="#FFFFFF" stroke="#2B2F36" stroke-width="4">
+    <ellipse cx="50" cy="60" rx="40" ry="20"/>
+    <ellipse cx="50" cy="60" rx="25" ry="11" stroke-width="3"/>
+  </g>
+</svg>
